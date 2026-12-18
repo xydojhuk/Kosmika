@@ -1,20 +1,62 @@
 version: 2
 
 updates:
+  # Go dependencies
   - package-ecosystem: gomod
-    directory: "/"
+    directory: /
     schedule:
       interval: monthly
     open-pull-requests-limit: 5
 
+    groups:
+      go-dependencies:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"
+
+  # React / npm dependencies
   - package-ecosystem: npm
-    directory: "/frontend"
+    directory: /frontend
     schedule:
       interval: monthly
     open-pull-requests-limit: 5
 
+    groups:
+      npm-dependencies:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"
+
+  # GitHub Actions
   - package-ecosystem: github-actions
-    directory: "/"
+    directory: /
     schedule:
       interval: monthly
-    open-pull-requests-limit: 10
+    open-pull-requests-limit: 5
+
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"
