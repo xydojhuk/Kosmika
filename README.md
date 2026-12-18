@@ -1,0 +1,149 @@
+<div align="center">
+
+# Kosmika
+
+Casts a chart for the moment of a question and shows planetary positions, aspects and dignities — everything is calculated inside the program, no internet needed.
+
+**English** · [Русский](README.ru.md)
+
+[![CI](https://img.shields.io/github/actions/workflow/status/xydojhuk/Kosmika/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI)](https://github.com/xydojhuk/Kosmika/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/xydojhuk/Kosmika?include_prereleases&style=for-the-badge&logo=github)](https://github.com/xydojhuk/Kosmika/releases)
+
+[![Go](https://img.shields.io/badge/Go-1.26-00ADD8?style=flat-square&logo=go&logoColor=white)](https://go.dev/)
+[![Wails](https://img.shields.io/badge/Wails-v2-DF0000?style=flat-square&logo=wails&logoColor=white)](https://wails.io/)
+[![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Vite](https://img.shields.io/badge/Vite-7-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vite.dev/)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square)](CONTRIBUTING.md)
+
+[![Stars](https://img.shields.io/github/stars/xydojhuk/Kosmika?style=flat-square&logo=github)](https://github.com/xydojhuk/Kosmika/stargazers)
+[![Issues](https://img.shields.io/github/issues/xydojhuk/Kosmika?style=flat-square)](https://github.com/xydojhuk/Kosmika/issues)
+[![Last commit](https://img.shields.io/github/last-commit/xydojhuk/Kosmika?style=flat-square)](https://github.com/xydojhuk/Kosmika/commits/main)
+
+</div>
+
+---
+
+## About
+
+Kosmika is a program for horary astrology. You enter a date, time and city, and it casts the chart, calculates planetary positions and works out aspects, dignities and receptions.
+
+All calculations are performed by the app's own Go engine. Ephemeris data, time zones and the city database are bundled, so chart calculations and city search work offline once the required operating-system web runtime is installed. No account is needed.
+
+Version 0.1.0 is the first public release. The core workflows are available, and the feature set will continue to evolve.
+
+## Screenshots
+
+<div align="center">
+
+<img src="docs/screenshots/chart.png" alt="Main screen with the chart" width="820" />
+
+<br />
+
+<div style="display: flex; gap: 10px; align-items: flex-start;">
+  <img src="docs/screenshots/ephemeris.png" alt="Ephemeris tab" style="width: 49%; height: auto;" />
+  <img src="docs/screenshots/aspects.png" alt="Aspects tab" style="width: 49%; height: auto;" />
+</div>
+
+<br />
+
+<img src="docs/screenshots/new-chart.png" alt="New chart dialog" width="820" />
+
+</div>
+
+## Features
+
+**Chart**
+- Chart wheel with a degree scale, zodiac signs, planet glyphs and aspect lines
+- Koch houses, chart angles (ASC, MC, DSC, IC), house rulers
+- Retrograde state and speed for every body
+
+**What is calculated**
+- Sun and planets from Mercury to Neptune — VSOP87 theory
+- Moon — Jean Meeus' lunar theory
+- Pluto and Chiron — from orbital elements
+- Lunar nodes, Black Moon Lilith, Part of Fortune and Part of Spirit
+- Nutation, sidereal time, ΔT, leap seconds and IERS Earth rotation data
+
+**Horary analysis**
+- Aspects with orbs, applying and separating
+- Perfection between significators
+- The Moon's next aspects
+- Essential dignities (Egyptian terms) and mutual receptions
+- Derived houses
+
+**App**
+- Search over ~238,000 populated places with time zones
+- Light native window built on [Wails](https://wails.io/), no Electron
+- English and Russian interface
+
+## Installation
+
+Ready-made builds are on the [Releases](https://github.com/xydojhuk/Kosmika/releases) page.
+
+On Windows, Microsoft Edge WebView2 Runtime is required. It is normally present on Windows 11 and many Windows 10 installations; if it is missing, Wails offers to download and install it from Microsoft, which requires an internet connection. On Linux, the application requires GTK 3 and WebKit2GTK 4.1 runtime libraries. The macOS app bundle in the initial release is not code-signed or notarized, so macOS may require you to approve it manually on first launch.
+
+### Build from source
+
+You need [Go](https://go.dev/dl/) 1.26.0, [Node.js](https://nodejs.org/) 22 LTS and the [Wails CLI](https://wails.io/docs/gettingstarted/installation) v2:
+
+```bash
+go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.1
+```
+
+Install frontend dependencies and build the embedded UI:
+
+```bash
+cd frontend
+npm ci
+npm run build
+cd ..
+```
+
+Run and build:
+
+```bash
+wails dev      # run in development mode
+wails build    # the program appears in build/bin/
+```
+
+If something doesn't start, `wails doctor` shows what is missing on your system.
+
+Engine and application checks (run after building the frontend):
+
+```bash
+go vet ./...
+go test ./...
+```
+
+## Project structure
+
+```
+main.go, app.go     entry point and methods exposed to the interface
+assets/             built-in data: cities, Earth rotation parameters
+astro/              calculation engine
+  ephemeris/          planets, Moon, nutation, nodes, Lilith
+  houses/             houses and chart angles
+  aspects/            aspects and perfection
+  dignity/            dignities and rulers
+  horary/             Moon's aspects, receptions
+  timescale/ eop/     time scales and IERS data
+  api/                layer between the engine and the interface
+frontend/           React + TypeScript interface
+docs/               screenshots
+```
+
+## Contributing
+
+Bug reports, ideas, translations and code are all welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for details and the [Code of Conduct](CODE_OF_CONDUCT.md) for house rules. To report a vulnerability, follow [SECURITY.md](SECURITY.md).
+
+## License
+
+The code is released under the [MIT](LICENSE) license. Built-in data has its own terms, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## Sources
+
+- P. Bretagnon, G. Francou — VSOP87 theory
+- Jean Meeus — *Astronomical Algorithms*
+- IERS — nutation tables and Earth rotation parameters

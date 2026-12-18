@@ -1,0 +1,27 @@
+# Build output
+build/bin/
+frontend/dist/*
+!frontend/dist/.gitkeep
+
+# Dependencies
+node_modules/
+
+
+# Go
+*.exe
+*.test
+*.out
+coverage.txt
+
+# Logs / env
+*.log
+.env
+.env.*
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp

@@ -1,0 +1,58 @@
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.workbench {
+  display: grid;
+  grid-template-columns: var(--left-w) minmax(0, 1fr) var(--right-w);
+  flex: 1;
+  min-height: 0;
+}
+.workbench.no-left {
+    grid-template-columns: 0 minmax(0, 1fr) var(--right-w);
+}
+.workbench.no-right {
+    grid-template-columns: var(--left-w) minmax(0, 1fr) 0;
+}
+.workbench.no-left.no-right {
+    grid-template-columns: 0 minmax(0, 1fr) 0;
+}
+.col {
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+}
+.col--main {
+    overflow: auto;
+}
+
+@media (max-width: 700px) {
+  .workbench,
+  .workbench.no-left,
+  .workbench.no-right,
+  .workbench.no-left.no-right {
+      grid-template-columns: 0 minmax(0, 1fr) 0;
+  }
+
+  .workbench:not(.no-left) .col--left,
+  .workbench:not(.no-right) .col--right {
+    position: fixed;
+    top: var(--titlebar-h);
+    bottom: 0;
+    z-index: 20;
+    width: min(86vw, 320px);
+    box-shadow: var(--shadow-pop);
+  }
+
+  .col--left {
+      left: 0;
+  }
+  .col--right {
+      right: 0;
+  }
+}

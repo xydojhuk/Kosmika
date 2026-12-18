@@ -1,0 +1,9 @@
+blank_issues_enabled: false
+contact_links:
+  - name: "💬 Questions & ideas"
+    url: https://github.com/xydojhuk/Kosmika/discussions
+    about: Ask questions and discuss ideas. GitHub Discussions must be enabled in repository settings.
+
+  - name: "🔒 Report a security issue"
+    url: https://github.com/xydojhuk/Kosmika/security/advisories/new
+    about: Report vulnerabilities privately. Private vulnerability reporting must be enabled in repository settings.

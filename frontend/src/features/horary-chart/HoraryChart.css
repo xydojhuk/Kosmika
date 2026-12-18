@@ -1,0 +1,21 @@
+.hc-root {
+  --chart-size: min(100cqw, 760px);
+  --scale-w: var(--chart-size);
+  width: var(--chart-size);
+  margin: 0 auto;
+}
+
+.hc-svg {
+  display: block;
+  width: var(--chart-size);
+  height: var(--chart-size);
+  margin: 0 auto;
+  shape-rendering: geometricPrecision;
+  text-rendering: geometricPrecision;
+}
+
+.hc-text {
+  font-family: Arial, 'Liberation Sans', Helvetica, sans-serif;
+  fill: #151515;
+  font-weight: 700;
+}

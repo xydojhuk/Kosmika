@@ -1,0 +1,65 @@
+name: "🐞 Bug report"
+description: "Report a bug or an incorrect astronomical calculation"
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve Kosmika!
+        Please do not include private personal information or another person's birth details.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you expect, and what happened instead?
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: For chart issues, include the date, exact local time, time zone (UTC offset), and city or coordinates.
+      placeholder: |
+        1. Open New Chart
+        2. Enter the date and time (including time zone)
+        3. Select the location
+        4. Build the chart
+    validations:
+      required: true
+
+  - type: textarea
+    id: reference
+    attributes:
+      label: Reference values (for calculation bugs)
+      description: Include values from another program or a reliable source, and name the software / source and its settings.
+      placeholder: "Example: Swiss Ephemeris, geocentric, apparent positions..."
+
+  - type: input
+    id: version
+    attributes:
+      label: Kosmika version
+      placeholder: "0.1.0 (see About dialog)"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows
+        - macOS
+        - Linux
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / screenshots
+      description: Paste relevant error output or attach screenshots. Remove private information before submitting.
+      render: shell

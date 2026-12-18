@@ -1,0 +1,14 @@
+.props {
+    display: grid;
+    grid-template-columns: 70px 1fr;
+    row-gap: 6px;
+    margin: 0;
+}
+
+.props dt {
+    color: var(--text-muted);
+}
+
+.props dd {
+    margin: 0;
+}

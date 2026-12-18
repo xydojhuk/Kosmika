@@ -1,0 +1,27 @@
+.ds-root {
+  width: var(--scale-w, min(920px, 96vw));
+  max-width: 100%;
+  margin: 6px auto 0;
+}
+
+.ds-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  shape-rendering: geometricPrecision;
+  text-rendering: geometricPrecision;
+}
+
+.ds-label {
+  font-family: Arial, 'Liberation Sans', Helvetica, sans-serif;
+  fill: #333333;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.ds-retro {
+  font-family: Arial, 'Liberation Sans', Helvetica, sans-serif;
+  fill: #2e7d32;
+  font-size: 24px;
+  font-weight: 700;
+}

@@ -1,0 +1,21 @@
+:root {
+  --bg: #ffffff;
+  --bg-side: #f7f7f5;
+  --bg-hover: rgba(55, 53, 47, 0.07);
+  --bg-active: rgba(55, 53, 47, 0.11);
+  --text: #37352f;
+  --text-muted: #787774;
+  --text-faint: #a8a7a3;
+  --border: #e9e9e7;
+  --accent: #2383e2;
+  --accent-bg: rgba(35, 131, 226, 0.1);
+  --shadow-pop: 0 0 0 1px rgba(15, 15, 15, 0.05), 0 3px 6px rgba(15, 15, 15, 0.1), 0 9px 24px rgba(15, 15, 15, 0.12);
+  --radius: 6px;
+  --titlebar-h: 38px;
+  --left-w: 252px;
+  --right-w: 320px;
+}
+
+@media (max-width: 1200px) {
+  :root { --right-w: 290px; }
+}

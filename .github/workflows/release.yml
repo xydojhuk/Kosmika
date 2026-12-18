@@ -1,0 +1,273 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify release source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Verify release tag matches application version
+        shell: bash
+        run: |
+          APP_VERSION="$(sed -nE 's/^[[:space:]]*Version[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' internal/appconfig/appconfig.go | head -n 1)"
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+
+          if [[ -z "$APP_VERSION" || "$APP_VERSION" != "$TAG_VERSION" ]]; then
+            echo "Release tag $GITHUB_REF_NAME does not match application version $APP_VERSION"
+            exit 1
+          fi
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            pkg-config \
+            libgtk-3-dev \
+            libwebkit2gtk-4.1-dev
+
+      - name: Download Go modules
+        run: go mod download
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Build frontend
+        working-directory: frontend
+        run: npm run build
+
+      - name: Check Go formatting
+        shell: bash
+        run: |
+          mapfile -d '' go_files < <(find . -type f -name '*.go' -not -path './.git/*' -not -path './build/*' -print0)
+          files="$(gofmt -l "${go_files[@]}")"
+          if [[ -n "$files" ]]; then
+            echo "The following Go files need gofmt:"
+            echo "$files"
+            exit 1
+          fi
+
+      - name: Run go vet
+        run: go vet ./...
+
+      - name: Run Go tests
+        run: go test ./...
+
+  build:
+    needs: verify
+    name: Build (${{ matrix.artifact_name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows/amd64
+            artifact_name: windows-amd64
+            extra_flags: ""
+
+          - os: ubuntu-24.04
+            platform: linux/amd64
+            artifact_name: linux-amd64
+            extra_flags: "-tags webkit2_41"
+
+          - os: macos-latest
+            platform: darwin/universal
+            artifact_name: macos-universal
+            extra_flags: ""
+
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Verify release tag matches application version
+        shell: bash
+        run: |
+          APP_VERSION="$(sed -nE 's/^[[:space:]]*Version[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' internal/appconfig/appconfig.go | head -n 1)"
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+
+          if [[ -z "$APP_VERSION" ]]; then
+            echo "Could not read Version from internal/appconfig/appconfig.go"
+            exit 1
+          fi
+
+          if [[ "$APP_VERSION" != "$TAG_VERSION" ]]; then
+            echo "Release tag v$TAG_VERSION does not match app version $APP_VERSION"
+            exit 1
+          fi
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            pkg-config \
+            libgtk-3-dev \
+            libwebkit2gtk-4.1-dev \
+            zip
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Build frontend
+        working-directory: frontend
+        run: npm run build
+
+      - name: Install Wails CLI
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.1
+
+      - name: Build desktop application
+        shell: bash
+        run: |
+          wails build \
+            -clean \
+            -s \
+            -platform "${{ matrix.platform }}" \
+            ${{ matrix.extra_flags }}
+
+      - name: Package Windows application
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $config = Get-Content -Raw "wails.json" | ConvertFrom-Json
+          $outputName = $config.outputfilename
+          if ([string]::IsNullOrWhiteSpace($outputName)) {
+            $outputName = $config.name
+          }
+
+          $source = "build/bin/$outputName.exe"
+          if (-not (Test-Path $source)) {
+            throw "Build output not found: $source"
+          }
+
+          New-Item -ItemType Directory -Force -Path "dist" | Out-Null
+          $packageFiles = @($source, "LICENSE", "THIRD_PARTY_NOTICES.md")
+          Compress-Archive `
+            -Path $packageFiles `
+            -DestinationPath "dist/Kosmika-${{ matrix.artifact_name }}.zip" `
+            -CompressionLevel Optimal `
+            -Force
+
+      - name: Package macOS and Linux applications
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          APP_OUTPUT_NAME="$(node -e 'const fs = require("fs"); const config = JSON.parse(fs.readFileSync("wails.json", "utf8")); process.stdout.write(config.outputfilename || config.name);')"
+          mkdir -p dist
+
+          if [[ "${{ runner.os }}" == "macOS" ]]; then
+            APP_BUNDLE="build/bin/${APP_OUTPUT_NAME}.app"
+            if [[ ! -d "$APP_BUNDLE" ]]; then
+              echo "Build output not found: $APP_BUNDLE"
+              exit 1
+            fi
+
+            mkdir -p package/Kosmika
+            ditto "$APP_BUNDLE" package/Kosmika/"${APP_OUTPUT_NAME}.app"
+            cp LICENSE THIRD_PARTY_NOTICES.md package/Kosmika/
+            ditto -c -k --sequesterRsrc --keepParent \
+              package/Kosmika \
+              "dist/Kosmika-${{ matrix.artifact_name }}.zip"
+          else
+            BINARY="build/bin/${APP_OUTPUT_NAME}"
+            if [[ ! -f "$BINARY" ]]; then
+              echo "Build output not found: $BINARY"
+              exit 1
+            fi
+            chmod +x "$BINARY"
+            zip -j "dist/Kosmika-${{ matrix.artifact_name }}.zip" \
+              "$BINARY" LICENSE THIRD_PARTY_NOTICES.md
+          fi
+
+      - name: Upload packaged application
+        uses: actions/upload-artifact@v7
+        with:
+          name: Kosmika-${{ matrix.artifact_name }}
+          path: dist/*.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download all platform packages
+        uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Generate SHA-256 checksums
+        working-directory: dist
+        run: sha256sum *.zip > SHA256SUMS.txt
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v3
+        with:
+          files: dist/*
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          token: ${{ github.token }}

@@ -1,0 +1,41 @@
+.spoiler {
+    margin-bottom: 2px;
+}
+.spoiler__head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  height: 30px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  font-weight: 600;
+}
+.spoiler__head:hover {
+    background: var(--bg-hover);
+}
+.spoiler__caret {
+    color: var(--text-muted);
+    transition: transform 0.12s;
+}
+.spoiler.is-open .spoiler__caret {
+    transform: rotate(90deg);
+}
+.spoiler__title {
+    flex: 1;
+}
+.badge {
+    padding: 0 6px;
+    border-radius: 10px;
+    background: var(--bg-side);
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 400;
+}
+.spoiler__body {
+    padding: 4px 6px 12px 24px;
+}
