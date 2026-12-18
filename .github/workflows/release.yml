@@ -102,7 +102,7 @@ jobs:
             artifact_name: linux-amd64
             extra_flags: "-tags webkit2_41"
 
-          - os: macos-latest
+          - os: macos-15-intel
             platform: darwin/universal
             artifact_name: macos-universal
             extra_flags: ""
