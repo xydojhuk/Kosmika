@@ -241,8 +241,7 @@ func vsop87Evaluate(
 		for _, term := range series[alpha] {
 			phase := term.Phase + term.Frequency*t
 
-			cosValue := math.Cos(phase)
-			sinValue := math.Sin(phase)
+			sinValue, cosValue := math.Sincos(phase)
 
 			sum, sumCorrection = vsop87CompensatedAdd(
 				sum,

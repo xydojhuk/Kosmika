@@ -102,7 +102,9 @@ type ChartAspect struct {
 	DaysUntilPerfection float64
 }
 
-type LunarAspectEvent struct {
+type AspectEvent struct {
+	Body1         BodyID
+	OrbDeg        float64
 	PlanetID      BodyID
 	PlanetName    string
 	AspectType    string
@@ -110,6 +112,8 @@ type LunarAspectEvent struct {
 	JDTT          float64
 	DaysFromChart float64
 }
+
+type LunarAspectEvent = AspectEvent
 
 type LunarAnalysis struct {
 	MoonSignIndex int
@@ -123,8 +127,9 @@ type LunarAnalysis struct {
 	DaysSinceSignIngress float64
 	DaysUntilSignIngress float64
 
-	LastAspect *LunarAspectEvent
-	NextAspect *LunarAspectEvent
+	Events     []AspectEvent
+	LastAspect *AspectEvent
+	NextAspect *AspectEvent
 
 	VoidOfCourse             bool
 	VoidOfCourseStartJDTT    float64
@@ -197,19 +202,20 @@ type BodyPosition struct {
 }
 
 type TotalChart struct {
-	Input        *ChartInput
-	UTCTime      time.Time
-	JD           float64
-	JDTT         float64
-	DeltaTSec    float64
-	Centuries    float64
-	Sky          *SkyData
-	Houses       *ChartHouses
-	Bodies       []BodyPosition
-	Points       []BodyPosition
-	Sect         SectData
-	Aspects      []ChartAspect
-	ChartAspects []ChartAspect
-	Lunar        LunarAnalysis
-	Horary       *HoraryAnalysis
+	Input           *ChartInput
+	UTCTime         time.Time
+	JD              float64
+	JDTT            float64
+	DeltaTSec       float64
+	Centuries       float64
+	Sky             *SkyData
+	Houses          *ChartHouses
+	Bodies          []BodyPosition
+	Points          []BodyPosition
+	Sect            SectData
+	Aspects         []ChartAspect
+	ChartAspects    []ChartAspect
+	Lunar           LunarAnalysis
+	PlanetaryEvents []AspectEvent
+	Horary          *HoraryAnalysis
 }

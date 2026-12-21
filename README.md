@@ -65,7 +65,7 @@ Version 0.1.0 is the first public release. The core workflows are available, and
 **Horary analysis**
 - Aspects with orbs, applying and separating
 - Perfection between significators
-- The Moon's next aspects
+- Overview shows exact aspects between the seven traditional planets. Jupiter–Saturn spans six calendar months before and after the chart. Other pairs are limited to the faster planet’s current passage through its sign, in traditional order (Moon, Mercury, Venus, Sun, Mars, Jupiter, Saturn). For example, Moon–Jupiter follows the Moon, Mars–Saturn follows Mars. Times are local; angular distance at chart time is marked − for past and + for future.
 - Essential dignities (Egyptian terms) and mutual receptions
 - Derived houses
 

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Modal from "../ui/Modal";
 import { BuildChart, SearchCities } from '../../../wailsjs/go/main/App';
 
@@ -48,6 +48,8 @@ export default function NewHoraryModal({
   const [searching, setSearching] = useState(false);
 
   const [loading, setLoading] = useState(false);
+  const pending = useRef(false);
+  useEffect(() => () => { pending.current = false; }, []);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -105,11 +107,13 @@ export default function NewHoraryModal({
   async function createChart(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
+    if (pending.current) return;
     if (!selectedCity) {
       setError(t('chooseCityFirst'));
       return;
     }
 
+    pending.current = true;
     setLoading(true);
     setError('');
 
@@ -121,14 +125,13 @@ export default function NewHoraryModal({
     }
 
     try {
-      const result = await BuildChart(
-        request as Parameters<typeof BuildChart>[0],
-      ) as unknown as ChartData;
+      const result = await BuildChart(request) as ChartData;
 
-      onCreated(request, result);
+      if (pending.current) onCreated(request, result);
     } catch (err) {
-      setError(String(err))
+      if (pending.current) setError(String(err));
     } finally {
+      pending.current = false;
       setLoading(false);
     }
   }
@@ -141,6 +144,7 @@ export default function NewHoraryModal({
             <span>{t('date')}</span>
             <input
               type="date"
+              disabled={loading}
               value={date}
               onChange={(e) => setDate(e.target.value)}
               required
@@ -151,6 +155,7 @@ export default function NewHoraryModal({
             <span>{t('time')}</span>
             <input
               type="time"
+              disabled={loading}
               value={time}
               onChange={(e) => setTime(e.target.value)}
               required
@@ -173,6 +178,7 @@ export default function NewHoraryModal({
                 type="button"
                 className="selected-city__change"
                 onClick={changeCity}
+                disabled={loading}
               >
                 {t('change')}
               </button>

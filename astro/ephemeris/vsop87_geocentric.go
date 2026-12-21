@@ -107,14 +107,13 @@ func vsop87PlanetGeoCoordsWithEarth(
 	earth vsop87Vector,
 ) (lonDeg, latDeg, distAU float64) {
 	retardedJD := jdTT
-	var planet vsop87Vector
+	var dx, dy, dz float64
 
-	for iteration := 0; iteration < 5; iteration++ {
-		planet = vsop87MustVector(retardedJD, bodyCode)
-
-		dx := planet.X - earth.X
-		dy := planet.Y - earth.Y
-		dz := planet.Z - earth.Z
+	for iteration := 0; iteration <= 5; iteration++ {
+		planet := vsop87MustVector(retardedJD, bodyCode)
+		dx = planet.X - earth.X
+		dy = planet.Y - earth.Y
+		dz = planet.Z - earth.Z
 
 		distAU = math.Hypot(dx, math.Hypot(dy, dz))
 		if distAU == 0 {
@@ -122,21 +121,10 @@ func vsop87PlanetGeoCoordsWithEarth(
 		}
 
 		nextJD := jdTT - distAU/lightSpeedAUDay
-		if math.Abs(nextJD-retardedJD) < 1e-12 {
+		if iteration == 5 || math.Abs(nextJD-retardedJD) < 1e-12 {
 			break
 		}
 		retardedJD = nextJD
-	}
-
-	planet = vsop87MustVector(retardedJD, bodyCode)
-
-	dx := planet.X - earth.X
-	dy := planet.Y - earth.Y
-	dz := planet.Z - earth.Z
-
-	distAU = math.Hypot(dx, math.Hypot(dy, dz))
-	if distAU == 0 {
-		return 0, 0, 0
 	}
 
 	dx, dy, dz = vsop87ApplyAnnualAberration(dx, dy, dz, earth)

@@ -47,6 +47,19 @@ func TestComputeHoraryBodiesMatchesFullEphemeris(t *testing.T) {
 	}
 }
 
+func TestTraditionalPairMatchesFullEphemeris(t *testing.T) {
+	const jd = 2461012.99386
+	all := bodyMap(ComputeAllBodies(jd))
+	for _, planet := range horaryPlanets {
+		for _, body := range TraditionalPairAt(structs.BodyMoon, planet.id)(jd) {
+			want := all[body.ID]
+			if body.LongitudeDeg != want.LongitudeDeg || body.SpeedDegPerDay != want.SpeedDegPerDay {
+				t.Errorf("pair differs for %s", body.ID)
+			}
+		}
+	}
+}
+
 func TestComputeTraditionalBodiesIncludesMoonAndSpeeds(t *testing.T) {
 	bodies := ComputeTraditionalBodies(2461012.99386)
 

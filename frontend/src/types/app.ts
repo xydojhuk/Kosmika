@@ -25,5 +25,6 @@ export interface SavedHoraryChart {
   id: string;
   request: HoraryRequest;
   data: ChartData;
+  eventModel?: string;
   savedAt: string;
 }

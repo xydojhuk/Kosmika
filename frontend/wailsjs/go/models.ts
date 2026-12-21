@@ -108,7 +108,30 @@ export namespace api {
 	        this.deltaT = source["deltaT"];
 	    }
 	}
+	export class EventDTO {
+	    a: string;
+	    b: string;
+	    type: string;
+	    localTime: string;
+	    offsetSeconds: number;
+	    orb: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new EventDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.a = source["a"];
+	        this.b = source["b"];
+	        this.type = source["type"];
+	        this.localTime = source["localTime"];
+	        this.offsetSeconds = source["offsetSeconds"];
+	        this.orb = source["orb"];
+	    }
+	}
 	export class ChartDTO {
+	    events: EventDTO[];
 	    meta: MetaDTO;
 	    angles: AnglesDTO;
 	    houses: number[];
@@ -124,6 +147,7 @@ export namespace api {
 	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.events = this.convertValues(source["events"], EventDTO);
 	        this.meta = this.convertValues(source["meta"], MetaDTO);
 	        this.angles = this.convertValues(source["angles"], AnglesDTO);
 	        this.houses = source["houses"];
@@ -152,6 +176,7 @@ export namespace api {
 		    return a;
 		}
 	}
+	
 
 }
 

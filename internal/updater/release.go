@@ -88,7 +88,6 @@ func get(ctx context.Context, client *http.Client, url string, limit int64, dst 
 	req.Header.Set("User-Agent", appconfig.Name+"/"+appconfig.Version)
 	resp, err := client.Do(req)
 	if err != nil {
-		// Redirect URLs for release assets can contain short-lived signed parameters.
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}

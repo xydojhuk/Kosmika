@@ -6,8 +6,8 @@ import type { ChartData } from '../../../types/chart';
 import './RightPanel.css';
 import { useLanguage } from '../../../hooks/useLanguage';
 
-type Tab = 'overview' | 'events' | 'ephemeris' | 'aspects';
-export default function RightPanel({ data }: { data: ChartData }) {
+type Tab = 'overview' | 'ephemeris' | 'aspects';
+export default function RightPanel({ data, eventsFailed }: { data: ChartData; eventsFailed: boolean }) {
   const { t } = useLanguage();
   const tabs: Array<{ id: Tab; label: string }> = [
     { id: 'overview', label: t('tabOverview') },
@@ -32,7 +32,7 @@ export default function RightPanel({ data }: { data: ChartData }) {
         ))}
       </div>
       <div className="rightpanel__scroll">
-        {tab === 'overview' && <OverviewTab data={data} />}
+        {tab === 'overview' && <OverviewTab data={data} eventsFailed={eventsFailed} />}
         {tab === 'ephemeris' && <EphemerisTab data={data} />}
         {tab === 'aspects' && <AspectsTab data={data} />}
       </div>

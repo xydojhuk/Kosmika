@@ -84,6 +84,25 @@ func ComputeHoraryBodies(jdTT float64) []structs.BodyPosition {
 	return result
 }
 
+func TraditionalPairAt(a, b structs.BodyID) func(float64) []structs.BodyPosition {
+	position := func(id structs.BodyID, jd float64) structs.BodyPosition {
+		coords := func(t float64) (float64, float64, float64) {
+			switch id {
+			case structs.BodyMoon:
+				return moonGeoCoords(t)
+			case structs.BodySun:
+				return sunGeoCoords(t)
+			default:
+				return planetGeoCoords(id, t)
+			}
+		}
+		return makeBody(id, string(id), jd, coords)
+	}
+	return func(jd float64) []structs.BodyPosition {
+		return []structs.BodyPosition{position(a, jd), position(b, jd)}
+	}
+}
+
 func ComputeTraditionalBodies(jdTT float64) []structs.BodyPosition {
 	const dt = 0.002
 
