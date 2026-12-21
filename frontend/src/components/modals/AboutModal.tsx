@@ -1,4 +1,7 @@
+import { useState } from 'react';
+import { Icon } from '../ui/Icon';
 import Modal from '../ui/Modal';
+import LicenseReader from './LicenseReader';
 import { useAppInfo } from '../../hooks/useAppInfo';
 import './AboutModal.css';
 import { useLanguage } from '../../hooks/useLanguage';
@@ -6,6 +9,15 @@ import { useLanguage } from '../../hooks/useLanguage';
 export default function AboutModal({ onClose }: { onClose: () => void }) {
   const { t } = useLanguage();
   const appInfo = useAppInfo();
+  const [reading, setReading] = useState(false);
+
+  if (reading && appInfo) {
+    return (
+      <Modal title={t('licenses')} onClose={onClose}>
+        <LicenseReader text={appInfo.licenses} onBack={() => setReading(false)} />
+      </Modal>
+    );
+  }
   return (
     <Modal title={t('aboutProject')} onClose={onClose}>
       <section className="about-project">
@@ -27,6 +39,12 @@ export default function AboutModal({ onClose }: { onClose: () => void }) {
             <strong>{t('releaseStatus')}</strong>
           </div>
         </div>
+
+        <button type="button" className="about-project__licenses" disabled={!appInfo} onClick={() => setReading(true)}>
+          <Icon name="book" />
+          <span>{t('licenses')}</span>
+          <Icon name="chevron" />
+        </button>
 
         <div className="about-project__footer">
           <a

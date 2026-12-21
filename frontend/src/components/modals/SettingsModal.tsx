@@ -1,6 +1,7 @@
 import Modal from '../ui/Modal';
 import { Icon } from '../ui/Icon';
 import { useLanguage } from '../../hooks/useLanguage';
+import UpdateSettings from './UpdateSettings';
 import './SettingsModal.css';
 
 export default function SettingsModal({ onClose }: { onClose: () => void }) {
@@ -26,6 +27,7 @@ export default function SettingsModal({ onClose }: { onClose: () => void }) {
           <Icon name="chevronDown" size={13} />
         </label>
       </div>
+      <UpdateSettings />
     </Modal>
   );
 }

@@ -194,9 +194,8 @@ jobs:
           }
 
           New-Item -ItemType Directory -Force -Path "dist" | Out-Null
-          $packageFiles = @($source, "LICENSE", "THIRD_PARTY_NOTICES.md")
           Compress-Archive `
-            -Path $packageFiles `
+            -LiteralPath $source `
             -DestinationPath "dist/Kosmika-${{ matrix.artifact_name }}.zip" `
             -CompressionLevel Optimal `
             -Force
@@ -219,7 +218,7 @@ jobs:
 
             mkdir -p package/Kosmika
             ditto "$APP_BUNDLE" package/Kosmika/"${APP_OUTPUT_NAME}.app"
-            cp LICENSE THIRD_PARTY_NOTICES.md package/Kosmika/
+
             ditto -c -k --sequesterRsrc --keepParent \
               package/Kosmika \
               "dist/Kosmika-${{ matrix.artifact_name }}.zip"
@@ -231,7 +230,7 @@ jobs:
             fi
             chmod +x "$BINARY"
             zip -j "dist/Kosmika-${{ matrix.artifact_name }}.zip" \
-              "$BINARY" LICENSE THIRD_PARTY_NOTICES.md
+              "$BINARY"
           fi
 
       - name: Upload packaged application

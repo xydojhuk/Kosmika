@@ -2,13 +2,16 @@ package main
 
 import (
 	"context"
+	_ "embed"
 	"fmt"
 	"log"
 	"sync"
 	"time"
 
+	"github.com/wailsapp/wails/v2/pkg/runtime"
 	"github.com/xydojhuk/Kosmika/astro/api"
 	"github.com/xydojhuk/Kosmika/internal/appconfig"
+	"github.com/xydojhuk/Kosmika/internal/updater"
 )
 
 type BuildChartRequest struct {
@@ -32,7 +35,14 @@ type CitySearchResult struct {
 	Timezone       string  `json:"timezone"`
 }
 
+//go:embed LICENSE
+var licenseText string
+
+//go:embed THIRD_PARTY_NOTICES.md
+var thirdPartyNotices string
+
 type AppInfo struct {
+	Licenses  string `json:"licenses"`
 	Name      string `json:"name"`
 	Version   string `json:"version"`
 	GitHubURL string `json:"githubUrl"`
@@ -45,19 +55,27 @@ type AppStatus struct {
 }
 
 type App struct {
-	engineMu sync.RWMutex
-	engine   *api.App
-	initDone chan struct{}
-	initErr  error
+	updates    *updater.Updater
+	startupCtx chan context.Context
+	engineMu   sync.RWMutex
+	engine     *api.App
+	initDone   chan struct{}
+	initErr    error
 }
 
 func NewApp() *App {
-	return &App{
-		initDone: make(chan struct{}),
-	}
+	a := &App{initDone: make(chan struct{}), startupCtx: make(chan context.Context, 1)}
+	a.updates = updater.New(func() { runtime.Quit(<-a.startupCtx) }, nil)
+	return a
 }
 
-func (a *App) startup(_ context.Context) {
+func (a *App) CheckForUpdates()                { a.updates.Check() }
+func (a *App) GetUpdateStatus() updater.Status { return a.updates.Status() }
+func (a *App) InstallUpdate()                  { a.updates.Install() }
+func (a *App) CancelUpdate()                   { a.updates.Cancel() }
+
+func (a *App) startup(ctx context.Context) {
+	a.startupCtx <- ctx
 	go func() {
 		started := time.Now()
 		engine, err := api.NewApp()
@@ -160,10 +178,12 @@ func (a *App) GetAppInfo() AppInfo {
 		Name:      appconfig.Name,
 		Version:   appconfig.Version,
 		GitHubURL: appconfig.GitHubURL,
+		Licenses:  licenseText + "\n" + thirdPartyNotices,
 	}
 }
 
 func (a *App) shutdown(_ context.Context) {
+	a.updates.Close()
 	<-a.initDone
 
 	a.engineMu.RLock()
