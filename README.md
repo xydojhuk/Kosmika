@@ -17,10 +17,6 @@ Casts a chart for the moment of a question and shows planetary positions, aspect
 [![Vite](https://img.shields.io/badge/Vite-7-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vite.dev/)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square)](CONTRIBUTING.md)
 
-[![Stars](https://img.shields.io/github/stars/xydojhuk/Kosmika?style=flat-square&logo=github)](https://github.com/xydojhuk/Kosmika/stargazers)
-[![Issues](https://img.shields.io/github/issues/xydojhuk/Kosmika?style=flat-square)](https://github.com/xydojhuk/Kosmika/issues)
-[![Last commit](https://img.shields.io/github/last-commit/xydojhuk/Kosmika?style=flat-square)](https://github.com/xydojhuk/Kosmika/commits/main)
-
 </div>
 
 ---
@@ -83,6 +79,12 @@ Version 0.1.0 is the first public release. The core workflows are available, and
 Ready-made builds are on the [Releases](https://github.com/xydojhuk/Kosmika/releases) page.
 
 On Windows, Microsoft Edge WebView2 Runtime is required. It is normally present on Windows 11 and many Windows 10 installations; if it is missing, Wails offers to download and install it from Microsoft, which requires an internet connection. On Linux, the application requires GTK 3 and WebKit2GTK 4.1 runtime libraries. The macOS app bundle in the initial release is not code-signed or notarized, so macOS may require you to approve it manually on first launch.
+
+### Updates
+
+Extract the ZIP into a writable directory. On macOS, move the entire `Kosmika.app` bundle. The first release (`v0.1.0`) does not include the updater and must be upgraded manually.
+
+Open **Settings → Check for updates** to query GitHub Releases for the latest stable version and release notes. Save your work before choosing **Update now**. Downloads can be cancelled before verification. Kosmika verifies SHA-256, installs the update and restarts automatically. On Windows the installer requires Windows PowerShell.
 
 ### Build from source
 

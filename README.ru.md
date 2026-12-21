@@ -17,9 +17,6 @@
 [![Vite](https://img.shields.io/badge/Vite-7-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vite.dev/)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square)](CONTRIBUTING.md)
 
-[![Stars](https://img.shields.io/github/stars/xydojhuk/Kosmika?style=flat-square&logo=github)](https://github.com/xydojhuk/Kosmika/stargazers)
-[![Issues](https://img.shields.io/github/issues/xydojhuk/Kosmika?style=flat-square)](https://github.com/xydojhuk/Kosmika/issues)
-[![Last commit](https://img.shields.io/github/last-commit/xydojhuk/Kosmika?style=flat-square)](https://github.com/xydojhuk/Kosmika/commits/main)
 
 </div>
 
@@ -83,6 +80,12 @@ Kosmika — программа для хорарной астрологии. В�
 Готовые сборки лежат на странице [Releases](https://github.com/xydojhuk/Kosmika/releases).
 
 В Windows требуется Microsoft Edge WebView2 Runtime. Обычно он уже установлен в Windows 11 и во многих системах Windows 10. Если компонента нет, Wails предложит скачать и установить его с серверов Microsoft — для этого понадобится интернет. В Linux нужны системные библиотеки GTK 3 и WebKit2GTK 4.1. Сборка для macOS в первом релизе не подписана и не нотарифицирована, поэтому при первом запуске macOS может потребовать вручную разрешить открытие приложения.
+
+### Обновления
+
+Распакуйте ZIP в папку, доступную для записи. На macOS перенесите целиком `Kosmika.app` из архива. В первой версии `v0.1.0` встроенного обновления нет, поэтому переход с неё выполняется вручную.
+
+В **Настройках** нажмите **Проверить обновления**. Приложение обратится к GitHub Releases и покажет последнюю стабильную версию и описание изменений. Сохраните работу перед нажатием **Обновить**. Загрузку можно отменить до проверки файла. После проверки SHA-256 и установки приложение перезапустится автоматически. На Windows для установки требуется системный Windows PowerShell. [Механизм обновления и проверка релиза](docs/updates.md).
 
 ### Сборка из исходников
 

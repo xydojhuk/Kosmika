@@ -61,6 +61,134 @@
   font-weight: 600;
 }
 
+.about-project__licenses,
+.licenses button {
+  border: 0;
+  background: transparent;
+  font-size: 13px;
+  cursor: pointer;
+  border-radius: var(--radius);
+}
+
+.about-project__licenses,
+.licenses__back {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 6px;
+}
+
+.about-project__licenses span {
+  flex: 1;
+  text-align: left;
+}
+
+.about-project__licenses:hover,
+.licenses button:hover {
+  background: var(--bg-hover);
+}
+
+.licenses__back svg {
+  transform: rotate(180deg);
+}
+
+.licenses__pages {
+  display: flex;
+  padding: 3px;
+  margin: 6px 4px 10px;
+  background: var(--bg-side);
+  border-radius: 8px;
+}
+
+.licenses__pages button {
+  padding: 6px 3px;
+  flex: 1;
+}
+
+.licenses__pages button[aria-pressed='true'] {
+  background: var(--bg);
+  box-shadow: 0 1px 4px #0002;
+  font-weight: 600;
+}
+
+.licenses__content {
+  height: min(440px, 90dvh - 175px);
+  padding: 4px 10px 8px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.licenses__content h3 {
+  margin: 0 0 10px;
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+.licenses__content section + section h3 {
+  margin-top: 24px;
+}
+
+.licenses__content p,
+.licenses__content ul {
+  margin: 0 0 12px;
+}
+
+.licenses__content ul {
+  padding-left: 20px;
+}
+
+.licenses__content li + li {
+  margin-top: 8px;
+}
+
+.licenses__content a {
+  color: #1467aa;
+  text-underline-offset: 3px;
+}
+
+.licenses__rows {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.licenses__rows > * {
+  padding: 10px 12px;
+}
+
+.licenses__rows > * + * {
+  border-top: 1px solid var(--border);
+}
+
+.licenses__component {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.licenses__component strong {
+  padding: 2px 7px;
+  background: var(--bg-side);
+  border-radius: 5px;
+  white-space: nowrap;
+  font-size: 12px;
+}
+
+.licenses__source h4,
+.licenses__source p {
+  margin: 0 0 5px;
+}
+
+.licenses__source small {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
 .about-project__github {
   display: inline-flex;
   align-items: center;

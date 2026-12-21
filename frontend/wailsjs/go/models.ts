@@ -158,6 +158,7 @@ export namespace api {
 export namespace main {
 	
 	export class AppInfo {
+	    licenses: string;
 	    name: string;
 	    version: string;
 	    githubUrl: string;
@@ -168,6 +169,7 @@ export namespace main {
 	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.licenses = source["licenses"];
 	        this.name = source["name"];
 	        this.version = source["version"];
 	        this.githubUrl = source["githubUrl"];
@@ -237,6 +239,33 @@ export namespace main {
 	        this.latitude = source["latitude"];
 	        this.longitude = source["longitude"];
 	        this.timezone = source["timezone"];
+	    }
+	}
+
+}
+
+export namespace updater {
+	
+	export class Status {
+	    state: string;
+	    current: string;
+	    available: string;
+	    notes: string;
+	    progress: number;
+	    error: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new Status(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.state = source["state"];
+	        this.current = source["current"];
+	        this.available = source["available"];
+	        this.notes = source["notes"];
+	        this.progress = source["progress"];
+	        this.error = source["error"];
 	    }
 	}
 
