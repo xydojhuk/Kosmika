@@ -24,7 +24,6 @@ type Status struct {
 	Error     string `json:"error"`
 }
 
-// SignatureVerifier can enforce a detached signature over the release identity and SHA-256.
 type SignatureVerifier func(ctx context.Context, tag, name string, digest []byte) error
 
 type Updater struct {
@@ -200,7 +199,6 @@ func (u *Updater) install(ctx context.Context, r release) error {
 	if err = u.transition(ctx, "installing"); err != nil {
 		return err
 	}
-	// The Windows installer takes ownership of work. Never clean a failed rollback's backup.
 	keep, err = replace(target, staged, work)
 	return err
 }

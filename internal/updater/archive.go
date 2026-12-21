@@ -16,7 +16,6 @@ const (
 	maxExtractedSize   = 512 << 20
 )
 
-// extract unpacks a verified release into an empty private directory.
 func extract(archive, dir, platform string) (string, error) {
 	var target, executable string
 	switch platform {
@@ -107,7 +106,6 @@ func extractFile(root *os.Root, name string, f *zip.File, perm fs.FileMode) erro
 	if err != nil {
 		return err
 	}
-	// Read through EOF for ZIP checksum verification, but bound actual output.
 	n, err := io.Copy(dst, io.LimitReader(src, int64(f.UncompressedSize64)+1))
 	closeErr := dst.Close()
 	if err != nil {

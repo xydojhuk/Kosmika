@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 
+import { BuildChart } from '../wailsjs/go/main/App';
 import TitleBar from './components/layout/TitleBar/TitleBar';
 import Sidebar from './components/layout/Sidebar/Sidebar';
 import RightPanel from './components/layout/RightPanel/RightPanel';
@@ -19,6 +20,7 @@ import type { HoraryRequest, SavedHoraryChart } from './types/app';
 import './App.css';
 
 const STORAGE_KEY = 'kosmika.saved-horary.v1';
+const EVENT_MODEL = 'planet-windows';
 
 const mq = (q: string) => typeof window !== 'undefined' && window.matchMedia(q).matches;
 
@@ -44,6 +46,7 @@ function AppContent() {
   const [savedCharts, setSavedCharts] = useState(loadSavedCharts);
 
   const [activeChartId, setActiveChartId] = useState<string | null>(null);
+  const [eventsError, setEventsError] = useState<string | null>(null);
 
   const [leftOpen, setLeftOpen] = useState(() => !mq('(max-width: 900px)'));
   const [rightOpen, setRightOpen] = useState(() => !mq('(max-width: 1200px)'));
@@ -86,6 +89,7 @@ function AppContent() {
       id,
       request,
       data,
+      eventModel: EVENT_MODEL,
       savedAt: new Date().toISOString(),
     };
 
@@ -98,8 +102,26 @@ function AppContent() {
   }
 
   function openChart(id: string) {
+    setEventsError(null);
     setActiveChartId(id);
   }
+
+  const needsEvents = activeChart?.eventModel !== EVENT_MODEL || !activeChart.data.events;
+  useEffect(() => {
+    if (!activeChart || !needsEvents || !appStatus.ready || eventsError === activeChart.id) return;
+    let cancelled = false;
+    BuildChart(activeChart.request).then(({ events }) => {
+      if (cancelled) return;
+      setSavedCharts(charts => charts.map(chart => chart.id === activeChart.id
+        ? { ...chart, eventModel: EVENT_MODEL, data: { ...chart.data, events } }
+        : chart));
+    }).catch(error => {
+      if (cancelled) return;
+      console.error('Could not calculate saved chart events:', error);
+      setEventsError(activeChart.id);
+    });
+    return () => { cancelled = true; };
+  }, [activeChart, needsEvents, appStatus.ready, eventsError]);
 
   return (
     <div className="app">
@@ -137,7 +159,10 @@ function AppContent() {
           </main>
 
           <div className="col col--right">
-            <RightPanel data={activeChart.data} />
+            <RightPanel
+              data={needsEvents ? { ...activeChart.data, events: undefined } : activeChart.data}
+              eventsFailed={eventsError === activeChart.id || !!appStatus.error}
+            />
           </div>
         </div>
       ) : (

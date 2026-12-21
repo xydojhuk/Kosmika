@@ -2,6 +2,8 @@ package initial
 
 import (
 	"fmt"
+	"sync"
+	"time"
 
 	"github.com/xydojhuk/Kosmika/astro/aspects"
 	"github.com/xydojhuk/Kosmika/astro/dignity"
@@ -120,6 +122,16 @@ func buildTotalChart(
 		isDay,
 	)
 
+	loc, err := time.LoadLocation(in.Timezone)
+	if err != nil {
+		return nil, err
+	}
+	var planetaryEvents []structs.AspectEvent
+	var search sync.WaitGroup
+	search.Go(func() {
+		planetaryEvents = horary.PlanetaryEvents(jdTT, u.In(loc), bodies, ephemeris.ComputeHoraryBodies)
+	})
+
 	chartAspects := aspects.CalculateTraditional(bodies)
 	displayAspects := aspects.CalculateChart(bodies)
 
@@ -155,7 +167,7 @@ func buildTotalChart(
 			aspect.Type,
 			jdTT,
 			365,
-			ephemeris.ComputeTraditionalBodies,
+			ephemeris.TraditionalPairAt(body1.ID, body2.ID),
 		)
 
 		if found {
@@ -170,23 +182,25 @@ func buildTotalChart(
 		bodies,
 		ephemeris.ComputeHoraryBodies,
 	)
+	search.Wait()
 	if err != nil {
 		return nil, fmt.Errorf("lunar analysis failed: %w", err)
 	}
 
 	return &structs.TotalChart{
-		Input:     in,
-		UTCTime:   u,
-		JD:        jdUT,
-		JDTT:      jdTT,
-		DeltaTSec: deltaT,
-		Centuries: centuries,
-		Sky:       sky,
-		Houses:    hs,
-		Bodies:    bodies,
-		Points:    chartPoints,
-		Sect:      sect,
-		Aspects:   chartAspects,
+		PlanetaryEvents: planetaryEvents,
+		Input:           in,
+		UTCTime:         u,
+		JD:              jdUT,
+		JDTT:            jdTT,
+		DeltaTSec:       deltaT,
+		Centuries:       centuries,
+		Sky:             sky,
+		Houses:          hs,
+		Bodies:          bodies,
+		Points:          chartPoints,
+		Sect:            sect,
+		Aspects:         chartAspects,
 
 		ChartAspects: displayAspects,
 		Lunar:        lunarAnalysis,

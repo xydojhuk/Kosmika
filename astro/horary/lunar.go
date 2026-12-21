@@ -13,27 +13,18 @@ import (
 
 type PositionAt func(jdTT float64) []structs.BodyPosition
 
-type lunarAspectDefinition struct {
+var targets = []struct {
 	name    string
-	angle   float64
-	targets []float64
+	degrees float64
+}{
+	{aspects.Conjunction, 0}, {aspects.Sextile, 60}, {aspects.Sextile, -60},
+	{aspects.Square, 90}, {aspects.Square, -90}, {aspects.Trine, 120},
+	{aspects.Trine, -120}, {aspects.Opposition, 180},
 }
 
-var lunarAspects = []lunarAspectDefinition{
-	{aspects.Conjunction, 0, []float64{0}},
-	{aspects.Sextile, 60, []float64{60, 300}},
-	{aspects.Square, 90, []float64{90, 270}},
-	{aspects.Trine, 120, []float64{120, 240}},
-	{aspects.Opposition, 180, []float64{180}},
-}
-
-var traditionalBodies = []structs.BodyID{
-	structs.BodySun,
-	structs.BodyMercury,
-	structs.BodyVenus,
-	structs.BodyMars,
-	structs.BodyJupiter,
-	structs.BodySaturn,
+var traditionalBodies = [...]structs.BodyID{
+	structs.BodyMoon, structs.BodyMercury, structs.BodyVenus, structs.BodySun,
+	structs.BodyMars, structs.BodyJupiter, structs.BodySaturn,
 }
 
 const (
@@ -42,560 +33,220 @@ const (
 	aspectTolerance   = 1e-8
 )
 
-func findBody(
-	bodies []structs.BodyPosition,
-	id structs.BodyID,
-) (structs.BodyPosition, bool) {
+func findBody(bodies []structs.BodyPosition, id structs.BodyID) (structs.BodyPosition, bool) {
 	for _, body := range bodies {
 		if body.ID == id {
 			return body, true
 		}
 	}
-
 	return structs.BodyPosition{}, false
 }
 
-func signIndex(longitude float64) int {
-	idx := int(angle.Norm360(longitude) / 30)
-
-	if idx > 11 {
-		idx = 11
-	}
-
-	return idx
-}
-
 func signedAngle(degrees float64) float64 {
-	d := angle.Norm360(degrees)
-
-	if d > 180 {
-		d -= 360
-	}
-
-	return d
+	return angle.Norm360(degrees+180) - 180
 }
 
-func aspectResidual(
-	moonLongitude float64,
-	planetLongitude float64,
-	target float64,
-) float64 {
-	difference := angle.Norm360(
-		planetLongitude - moonLongitude,
-	)
-
-	return signedAngle(difference - target)
-}
-
-func moonAt(
-	jdTT float64,
-	positionAt PositionAt,
-) (structs.BodyPosition, error) {
-	bodies := positionAt(jdTT)
-
-	moon, ok := findBody(bodies, structs.BodyMoon)
-
-	if !ok {
-		return structs.BodyPosition{}, fmt.Errorf(
-			"Moon is missing from ephemeris at JD TT %.9f",
-			jdTT,
-		)
+func crossing(a, b, fa, fb float64, residual func(float64) float64) (float64, bool) {
+	if math.Abs(fa) <= aspectTolerance {
+		return a, true
 	}
-
-	return moon, nil
-}
-
-func findMoonIngress(
-	startJDTT float64,
-	currentSign int,
-	direction float64,
-	positionAt PositionAt,
-) (float64, error) {
-	if direction != -1 && direction != 1 {
-		return 0, fmt.Errorf("invalid ingress search direction")
+	if math.Abs(fb) <= aspectTolerance {
+		return b, true
 	}
-
-	sameTime := startJDTT
-
-	for offset := lunarScanStepDays; offset <= ingressMaxDays; offset += lunarScanStepDays {
-		differentTime := startJDTT + direction*offset
-
-		moon, err := moonAt(differentTime, positionAt)
-		if err != nil {
-			return 0, err
+	if fa*fb >= 0 || math.Abs(fa-fb) > 180 {
+		return 0, false
+	}
+	for i := 0; i < 40; i++ {
+		t := a - fa*(b-a)/(fb-fa)
+		if i >= 6 || t == a || t == b {
+			t = (a + b) / 2
 		}
-
-		if signIndex(moon.LongitudeDeg) == currentSign {
-			continue
+		f := residual(t)
+		if math.Abs(f) <= aspectTolerance {
+			return t, true
 		}
+		if f*fa < 0 {
+			b, fb = t, f
+		} else {
+			a, fa = t, f
+		}
+	}
+	return 0, false
+}
 
-		for iteration := 0; iteration < 40; iteration++ {
-			mid := (sameTime + differentTime) / 2
-
-			midMoon, err := moonAt(mid, positionAt)
-			if err != nil {
-				return 0, err
+func signWindow(jd float64, sign int, positionAt PositionAt) ([]float64, error) {
+	times := []float64{jd}
+	for _, dir := range []float64{-1, 1} {
+		boundary := float64(sign) * 30
+		if dir > 0 {
+			boundary += 30
+		}
+		residual := func(t float64) float64 {
+			moon, ok := findBody(positionAt(t), structs.BodyMoon)
+			if !ok {
+				return math.NaN()
 			}
-
-			if signIndex(midMoon.LongitudeDeg) == currentSign {
-				sameTime = mid
-			} else {
-				differentTime = mid
+			return signedAngle(moon.LongitudeDeg - boundary)
+		}
+		a, fa := jd, residual(jd)
+		found := false
+		for step := lunarScanStepDays; step <= ingressMaxDays; step += lunarScanStepDays {
+			b := jd + dir*step
+			fb := residual(b)
+			if math.IsNaN(fb) {
+				return nil, fmt.Errorf("Moon missing at JD TT %.9f", b)
 			}
-
-			if math.Abs(differentTime-sameTime) < 1e-9 {
+			if t, ok := crossing(a, b, fa, fb, residual); ok {
+				if t != a {
+					times = append(times, t)
+				}
+				found = true
 				break
 			}
+			times = append(times, b)
+			a, fa = b, fb
 		}
-
-		return (sameTime + differentTime) / 2, nil
+		if !found {
+			return nil, fmt.Errorf("unable to locate Moon ingress within %.1f days", ingressMaxDays)
+		}
 	}
-
-	return 0, fmt.Errorf(
-		"unable to find the Moon ingress within %.1f days",
-		ingressMaxDays,
-	)
+	sort.Float64s(times)
+	return times, nil
 }
 
-func refineAspect(
-	lo float64,
-	hi float64,
-	flo float64,
-	target float64,
-	planetID structs.BodyID,
-	positionAt PositionAt,
-) (float64, bool) {
-	for iteration := 0; iteration < 40; iteration++ {
-		mid := (lo + hi) / 2
-
-		bodies := positionAt(mid)
-
-		moon, okMoon := findBody(bodies, structs.BodyMoon)
-		planet, okPlanet := findBody(bodies, planetID)
-
-		if !okMoon || !okPlanet {
-			return 0, false
+func withTurningPoints(times []float64, separation func(float64) float64) []float64 {
+	if len(times) < 3 {
+		return times
+	}
+	var extra []float64
+	for i := 0; i < len(times)-1; i++ {
+		j := max(i, 1)
+		a, b, c := times[j-1], times[j], times[j+1]
+		center := separation(b)
+		left := signedAngle(center-separation(a)) / (b - a)
+		right := signedAngle(separation(c)-center) / (c - b)
+		if left == right {
+			continue
 		}
-
-		fmid := aspectResidual(
-			moon.LongitudeDeg,
-			planet.LongitudeDeg,
-			target,
-		)
-
-		if math.Abs(fmid) <= aspectTolerance {
-			return mid, true
+		vertex := a + ((b-a)-left*(c-a)/(right-left))/2
+		if vertex > times[i] && vertex < times[i+1] {
+			extra = append(extra, vertex)
 		}
+	}
+	if len(extra) == 0 {
+		return times
+	}
+	merged := append(extra, times...)
+	sort.Float64s(merged)
+	return merged
+}
 
-		if flo*fmid <= 0 {
-			hi = mid
+func aspectEvents(jd float64, i int, times []float64, positionAt PositionAt) []structs.AspectEvent {
+	var events []structs.AspectEvent
+	id := traditionalBodies[i]
+	first, ok := findBody(positionAt(jd), id)
+	if !ok {
+		return nil
+	}
+	for _, other := range traditionalBodies[i+1:] {
+		second, ok := findBody(positionAt(jd), other)
+		if !ok {
+			continue
+		}
+		separation := func(t float64) float64 {
+			bodies := positionAt(t)
+			a, okA := findBody(bodies, id)
+			b, okB := findBody(bodies, other)
+			if !okA || !okB {
+				return math.NaN()
+			}
+			return b.LongitudeDeg - a.LongitudeDeg
+		}
+		samples := times
+		if id != structs.BodyMoon {
+			samples = withTurningPoints(times, separation)
+		}
+		for _, target := range targets {
+			residual := func(t float64) float64 { return signedAngle(separation(t) - target.degrees) }
+			for k, right := range samples[1:] {
+				left := samples[k]
+				fl, fr := residual(left), residual(right)
+				if (k > 0 && math.Abs(fl) <= aspectTolerance) || math.IsNaN(fl+fr) {
+					continue
+				}
+				t, hit := crossing(left, right, fl, fr, residual)
+				if !hit || (id == structs.BodyMoon && t >= times[len(times)-1]) {
+					continue
+				}
+				if id != structs.BodyMoon && id != structs.BodyJupiter {
+					p, ok := findBody(positionAt(t), id)
+					if !ok || int(angle.Norm360(p.LongitudeDeg)/30) != int(angle.Norm360(first.LongitudeDeg)/30) {
+						continue
+					}
+				}
+				events = append(events, structs.AspectEvent{
+					Body1: first.ID, PlanetID: second.ID, PlanetName: second.Name,
+					AspectType: target.name, ExactAngleDeg: math.Abs(target.degrees),
+					JDTT: t, DaysFromChart: t - jd, OrbDeg: math.Abs(residual(jd)),
+				})
+			}
+		}
+	}
+	sort.SliceStable(events, func(i, j int) bool { return events[i].JDTT < events[j].JDTT })
+	return events
+}
+
+func CalculateLunarAnalysis(jdTT float64, currentBodies []structs.BodyPosition, positionAt PositionAt) (structs.LunarAnalysis, error) {
+	if positionAt == nil {
+		return structs.LunarAnalysis{}, fmt.Errorf("ephemeris position function is not provided")
+	}
+	moon, ok := findBody(currentBodies, structs.BodyMoon)
+	if !ok {
+		return structs.LunarAnalysis{}, fmt.Errorf("Moon is missing from the current chart")
+	}
+	cache := map[float64][]structs.BodyPosition{jdTT: currentBodies}
+	cached := func(jd float64) []structs.BodyPosition {
+		if positions, ok := cache[jd]; ok {
+			return positions
+		}
+		positions := positionAt(jd)
+		cache[jd] = positions
+		return positions
+	}
+	currentSign := int(angle.Norm360(moon.LongitudeDeg) / 30)
+	times, err := signWindow(jdTT, currentSign, cached)
+	if err != nil {
+		return structs.LunarAnalysis{}, err
+	}
+	previousIngress, nextIngress := times[0], times[len(times)-1]
+	events := aspectEvents(jdTT, 0, times, cached)
+	var lastAspect, nextAspect *structs.AspectEvent
+	for i := range events {
+		e := &events[i]
+
+		if e.JDTT < jdTT {
+			lastAspect = e
 		} else {
-			lo = mid
-			flo = fmid
-		}
-
-		if math.Abs(hi-lo) < 1e-9 {
+			nextAspect = e
 			break
 		}
 	}
-
-	mid := (lo + hi) / 2
-
-	bodies := positionAt(mid)
-
-	moon, okMoon := findBody(bodies, structs.BodyMoon)
-	planet, okPlanet := findBody(bodies, planetID)
-
-	if !okMoon || !okPlanet {
-		return 0, false
-	}
-
-	residual := aspectResidual(
-		moon.LongitudeDeg,
-		planet.LongitudeDeg,
-		target,
-	)
-
-	return mid, math.Abs(residual) <= 1e-6
-}
-
-func makeLunarEvent(
-	jdTT float64,
-	target float64,
-	def lunarAspectDefinition,
-	planetID structs.BodyID,
-	positionAt PositionAt,
-) (*structs.LunarAspectEvent, bool) {
-	bodies := positionAt(jdTT)
-
-	moon, okMoon := findBody(bodies, structs.BodyMoon)
-	planet, okPlanet := findBody(bodies, planetID)
-
-	if !okMoon || !okPlanet {
-		return nil, false
-	}
-
-	if math.Abs(aspectResidual(
-		moon.LongitudeDeg,
-		planet.LongitudeDeg,
-		target,
-	)) > 1e-6 {
-		return nil, false
-	}
-
-	if !aspects.SignsAreInAspect(
-		signIndex(moon.LongitudeDeg),
-		signIndex(planet.LongitudeDeg),
-		def.name,
-	) {
-		return nil, false
-	}
-
-	return &structs.LunarAspectEvent{
-		PlanetID:      planet.ID,
-		PlanetName:    planet.Name,
-		AspectType:    def.name,
-		ExactAngleDeg: def.angle,
-		JDTT:          jdTT,
-	}, true
-}
-
-func addLunarEvent(
-	events []structs.LunarAspectEvent,
-	event *structs.LunarAspectEvent,
-) []structs.LunarAspectEvent {
-	if event == nil {
-		return events
-	}
-
-	for _, existing := range events {
-		if existing.PlanetID == event.PlanetID &&
-			existing.AspectType == event.AspectType &&
-			math.Abs(existing.JDTT-event.JDTT) < 1e-6 {
-			return events
-		}
-	}
-
-	return append(events, *event)
-}
-
-func findLunarAspects(
-	startJDTT float64,
-	endJDTT float64,
-	positionAt PositionAt,
-) ([]structs.LunarAspectEvent, error) {
-	events := make([]structs.LunarAspectEvent, 0)
-
-	if endJDTT < startJDTT {
-		return events, nil
-	}
-
-	leftTime := startJDTT
-
-	leftBodies := positionAt(leftTime)
-
-	leftMoon, ok := findBody(leftBodies, structs.BodyMoon)
-	if !ok {
-		return nil, fmt.Errorf("Moon is missing at the search start time")
-	}
-
-	inspectPoint := func(
-		jd float64,
-		bodies []structs.BodyPosition,
-	) {
-		moon, ok := findBody(bodies, structs.BodyMoon)
-		if !ok {
-			return
-		}
-
-		for _, planetID := range traditionalBodies {
-			planet, ok := findBody(bodies, planetID)
-			if !ok {
-				continue
-			}
-
-			for _, def := range lunarAspects {
-				for _, target := range def.targets {
-					if math.Abs(aspectResidual(
-						moon.LongitudeDeg,
-						planet.LongitudeDeg,
-						target,
-					)) > aspectTolerance {
-						continue
-					}
-
-					event, ok := makeLunarEvent(
-						jd,
-						target,
-						def,
-						planetID,
-						positionAt,
-					)
-
-					if ok {
-						events = addLunarEvent(events, event)
-					}
-				}
-			}
-		}
-	}
-
-	if math.Abs(endJDTT-startJDTT) <= 1e-10 {
-		inspectPoint(startJDTT, leftBodies)
-		return events, nil
-	}
-
-	inspectPoint(startJDTT, leftBodies)
-
-	for leftTime < endJDTT {
-		rightTime := math.Min(
-			leftTime+lunarScanStepDays,
-			endJDTT,
-		)
-
-		rightBodies := positionAt(rightTime)
-
-		rightMoon, ok := findBody(rightBodies, structs.BodyMoon)
-		if !ok {
-			return nil, fmt.Errorf(
-				"Moon is missing at JD TT %.9f",
-				rightTime,
-			)
-		}
-
-		for _, planetID := range traditionalBodies {
-			leftPlanet, okLeft := findBody(leftBodies, planetID)
-			rightPlanet, okRight := findBody(rightBodies, planetID)
-
-			if !okLeft || !okRight {
-				continue
-			}
-
-			for _, def := range lunarAspects {
-				for _, target := range def.targets {
-					fLeft := aspectResidual(
-						leftMoon.LongitudeDeg,
-						leftPlanet.LongitudeDeg,
-						target,
-					)
-
-					fRight := aspectResidual(
-						rightMoon.LongitudeDeg,
-						rightPlanet.LongitudeDeg,
-						target,
-					)
-
-					if math.Abs(fLeft-fRight) > 180 {
-						continue
-					}
-
-					if math.Abs(fLeft) <= aspectTolerance {
-						event, ok := makeLunarEvent(
-							leftTime,
-							target,
-							def,
-							planetID,
-							positionAt,
-						)
-
-						if ok {
-							events = addLunarEvent(events, event)
-						}
-
-						continue
-					}
-
-					if math.Abs(fRight) <= aspectTolerance {
-						event, ok := makeLunarEvent(
-							rightTime,
-							target,
-							def,
-							planetID,
-							positionAt,
-						)
-
-						if ok {
-							events = addLunarEvent(events, event)
-						}
-
-						continue
-					}
-
-					if fLeft*fRight >= 0 {
-						continue
-					}
-
-					rootJDTT, found := refineAspect(
-						leftTime,
-						rightTime,
-						fLeft,
-						target,
-						planetID,
-						positionAt,
-					)
-
-					if !found {
-						continue
-					}
-
-					event, ok := makeLunarEvent(
-						rootJDTT,
-						target,
-						def,
-						planetID,
-						positionAt,
-					)
-
-					if ok {
-						events = addLunarEvent(events, event)
-					}
-				}
-			}
-		}
-
-		leftTime = rightTime
-		leftBodies = rightBodies
-		leftMoon = rightMoon
-	}
-
-	sort.Slice(events, func(i, j int) bool {
-		return events[i].JDTT < events[j].JDTT
-	})
-
-	return events, nil
-}
-
-func CalculateLunarAnalysis(
-	jdTT float64,
-	currentBodies []structs.BodyPosition,
-	positionAt PositionAt,
-) (structs.LunarAnalysis, error) {
-	if positionAt == nil {
-		return structs.LunarAnalysis{}, fmt.Errorf(
-			"ephemeris position function is not provided",
-		)
-	}
-
-	moon, ok := findBody(currentBodies, structs.BodyMoon)
-
-	if !ok {
-		return structs.LunarAnalysis{}, fmt.Errorf(
-			"Moon is missing from the current chart",
-		)
-	}
-
-	positionCache := make(map[float64][]structs.BodyPosition, 64)
-
-	cachedPositionAt := func(jd float64) []structs.BodyPosition {
-		if cached, exists := positionCache[jd]; exists {
-			return cached
-		}
-
-		positions := positionAt(jd)
-		positionCache[jd] = positions
-
-		return positions
-	}
-
-	currentSign := signIndex(moon.LongitudeDeg)
-
-	previousIngress, err := findMoonIngress(
-		jdTT,
-		currentSign,
-		-1,
-		cachedPositionAt,
-	)
-	if err != nil {
-		return structs.LunarAnalysis{}, err
-	}
-
-	nextIngress, err := findMoonIngress(
-		jdTT,
-		currentSign,
-		1,
-		cachedPositionAt,
-	)
-	if err != nil {
-		return structs.LunarAnalysis{}, err
-	}
-
-	lastEvents, err := findLunarAspects(
-		previousIngress,
-		jdTT,
-		cachedPositionAt,
-	)
-	if err != nil {
-		return structs.LunarAnalysis{}, err
-	}
-
-	nextEvents, err := findLunarAspects(
-		jdTT,
-		nextIngress,
-		cachedPositionAt,
-	)
-	if err != nil {
-		return structs.LunarAnalysis{}, err
-	}
-
-	var lastAspect *structs.LunarAspectEvent
-	var nextAspect *structs.LunarAspectEvent
-
-	if len(lastEvents) > 0 {
-		event := lastEvents[len(lastEvents)-1]
-		event.DaysFromChart = event.JDTT - jdTT
-		lastAspect = &event
-	}
-
-	for _, event := range nextEvents {
-		if event.JDTT > nextIngress-1e-8 {
-			continue
-		}
-
-		event.DaysFromChart = event.JDTT - jdTT
-		nextAspect = &event
-		break
-	}
-
 	isVoid := nextAspect == nil
-
-	vocStart := 0.0
-	vocDuration := 0.0
-
+	var vocStart, vocDuration float64
 	if isVoid {
 		vocStart = previousIngress
-
 		if lastAspect != nil {
 			vocStart = lastAspect.JDTT
 		}
-
 		vocDuration = math.Max(0, nextIngress-vocStart)
 	}
-
-	mitigated := isVoid && (currentSign == 1 ||
-		currentSign == 3 ||
-		currentSign == 8 ||
-		currentSign == 11)
-
 	return structs.LunarAnalysis{
-		MoonSignIndex: currentSign,
-		MoonSignName:  dignity.SignNames[currentSign],
-
-		NextSignIndex: (currentSign + 1) % 12,
-
-		PreviousSignIngressJDTT: previousIngress,
-		NextSignIngressJDTT:     nextIngress,
-
-		DaysSinceSignIngress: jdTT - previousIngress,
-		DaysUntilSignIngress: nextIngress - jdTT,
-
-		LastAspect: lastAspect,
-		NextAspect: nextAspect,
-
-		VoidOfCourse:             isVoid,
-		VoidOfCourseStartJDTT:    vocStart,
-		VoidOfCourseDurationDays: vocDuration,
-		VoidOfCourseMitigated:    mitigated,
-
-		Method: "Five major aspects to the seven traditional planets before the Moon ingress",
+		MoonSignIndex: currentSign, MoonSignName: dignity.SignNames[currentSign], NextSignIndex: (currentSign + 1) % 12,
+		PreviousSignIngressJDTT: previousIngress, NextSignIngressJDTT: nextIngress,
+		DaysSinceSignIngress: jdTT - previousIngress, DaysUntilSignIngress: nextIngress - jdTT,
+		Events: events, LastAspect: lastAspect, NextAspect: nextAspect,
+		VoidOfCourse: isVoid, VoidOfCourseStartJDTT: vocStart, VoidOfCourseDurationDays: vocDuration,
+		VoidOfCourseMitigated: isVoid && (currentSign == 1 || currentSign == 3 || currentSign == 8 || currentSign == 11),
+		Method:                "Five major aspects to the seven traditional planets before the Moon ingress",
 	}, nil
 }

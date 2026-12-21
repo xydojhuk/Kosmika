@@ -54,6 +54,15 @@ export interface ChartAspect {
   daysUntilPerfection?: number;
 }
 
+export interface ChartEvent {
+  a: string;
+  b: string;
+  type: string;
+  localTime: string;
+  offsetSeconds: number;
+  orb: number;
+}
+
 export interface ChartData {
   meta: ChartMeta;
   angles: ChartAngles;
@@ -61,6 +70,7 @@ export interface ChartData {
   bodies: ChartBody[];
   aspects: ChartAspect[];
   chartAspects?: ChartAspect[];
+  events?: ChartEvent[];
   sect?: 'day' | 'night';
   warnings?: string[];
 }
