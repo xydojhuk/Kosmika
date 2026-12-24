@@ -1,3 +1,4 @@
+import { SIGN_NAMES } from '../../../features/horary-chart';
 import BodyGlyph from '../../ui/BodyGlyph';
 import Spoiler from '../../ui/Spoiler';
 import { useLanguage } from '../../../hooks/useLanguage';
@@ -27,19 +28,39 @@ function formatDuration(offset: number, t: ReturnType<typeof useLanguage>['t']) 
 }
 
 function EventRow({ event }: { event: ChartEvent }) {
-  const { t, bodyName, aspectName } = useLanguage();
-  const { a, b, type, localTime, offsetSeconds } = event;
-  const label = `${bodyName(a)} — ${aspectName(type)} — ${bodyName(b)}`;
+  const { t, bodyName, aspectName, signName } = useLanguage();
+  const { a, b, type, localTime, offsetSeconds, longitude, fromSign, toSign } = event;
+  const ingress = type === 'ingress';
+  const station = type === 'retrograde' || type === 'direct';
+  const minutes = Math.round(longitude * 60) % 21600;
+  const sign = Math.floor(minutes / 1800);
+  const degree = Math.floor(minutes / 60) % 30;
+  const minute = String(minutes % 60).padStart(2, '0');
+  const detail = ingress ? `${signName(fromSign)} → ${signName(toSign)}`
+    : station ? t(type === 'retrograde' ? 'eventRetrograde' : 'eventDirect')
+    : `${aspectName(type)} — ${bodyName(b)}`;
+  const label = `${bodyName(a)} — ${detail}`;
   const date = localTime.slice(0, 10).split('-').reverse().join('.');
 
   return (
     <li className="chart-event">
       <span className="chart-event__glyphs" role="img" aria-label={label} title={label} tabIndex={0}>
         <BodyGlyph name={a} />
-        <BodyGlyph name={type} kind="aspect" size={16} />
-        <BodyGlyph name={b} />
+        {ingress ? <>
+          <BodyGlyph name={SIGN_NAMES[fromSign]} size={16} />
+          <span>→</span>
+          <BodyGlyph name={SIGN_NAMES[toSign]} size={16} />
+        </> : station ? <strong>{type === 'retrograde' ? 'R' : 'D'}</strong> : <>
+          <BodyGlyph name={type} kind="aspect" size={16} />
+          <BodyGlyph name={b} />
+        </>}
       </span>
       <time dateTime={localTime.replace(' ', 'T')} title={`${date} ${localTime.slice(11)}`}>{date} {formatTime(localTime)}</time>
+      {!ingress && (
+        <span className="chart-event__position" title={`${t('eventPosition')}: ${degree}° ${signName(sign)} ${minute}′`}>
+          {degree}°<BodyGlyph name={SIGN_NAMES[sign]} size={14} /><span className="chart-event__sr">{signName(sign)}</span>{minute}′
+        </span>
+      )}
       <span className="chart-event__orb" title={t('eventOrb')}>
         <span className="chart-event__sr">{t('eventOrb')}: </span>{formatOrb(event)}
       </span>
@@ -76,8 +97,8 @@ export default function ChartEvents({ events }: { events: ChartEvent[] }) {
 
   return (
     <>
+      <EventGroup title={t('pastEvents')} events={past} empty={t('noPastEvents')} />
       {exact.length > 0 && <EventGroup title={t('eventsAtChartTime')} events={exact} />}
-      <EventGroup title={t('pastEvents')} events={past.reverse()} empty={t('noPastEvents')} />
       <EventGroup title={t('futureEvents')} events={future} empty={t('noFutureEvents')} />
     </>
   );

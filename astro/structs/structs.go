@@ -103,6 +103,9 @@ type ChartAspect struct {
 }
 
 type AspectEvent struct {
+	LongitudeDeg  float64
+	FromSign      int
+	ToSign        int
 	Body1         BodyID
 	OrbDeg        float64
 	PlanetID      BodyID

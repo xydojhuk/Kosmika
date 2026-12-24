@@ -20,7 +20,7 @@ import type { HoraryRequest, SavedHoraryChart } from './types/app';
 import './App.css';
 
 const STORAGE_KEY = 'kosmika.saved-horary.v1';
-const EVENT_MODEL = 'planet-windows';
+const EVENT_MODEL = 'planet-transitions';
 
 const mq = (q: string) => typeof window !== 'undefined' && window.matchMedia(q).matches;
 

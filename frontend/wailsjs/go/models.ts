@@ -109,6 +109,9 @@ export namespace api {
 	    }
 	}
 	export class EventDTO {
+	    longitude: number;
+	    fromSign: number;
+	    toSign: number;
 	    a: string;
 	    b: string;
 	    type: string;
@@ -122,6 +125,9 @@ export namespace api {
 	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.longitude = source["longitude"];
+	        this.fromSign = source["fromSign"];
+	        this.toSign = source["toSign"];
 	        this.a = source["a"];
 	        this.b = source["b"];
 	        this.type = source["type"];

@@ -187,6 +187,7 @@ func buildTotalChart(
 		return nil, fmt.Errorf("lunar analysis failed: %w", err)
 	}
 
+	planetaryEvents = append(planetaryEvents, horary.MoonTransitions(jdTT, *moon, lunarAnalysis)...)
 	return &structs.TotalChart{
 		PlanetaryEvents: planetaryEvents,
 		Input:           in,

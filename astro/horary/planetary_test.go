@@ -23,14 +23,20 @@ func TestPlanetaryWindows(t *testing.T) {
 		}
 	}
 	events := PlanetaryEvents(jd, time.Date(2026, 2, 15, 12, 0, 0, 0, time.UTC), at(jd), at)
-	var squares, mixed int
+	var squares, trines, mixed int
 	for _, e := range events {
 		switch {
+		case e.PlanetID == "" && (e.Body1 == structs.BodyMercury || e.Body1 == structs.BodyJupiter || e.Body1 == structs.BodySaturn):
+			continue
 		case e.Body1 == structs.BodyJupiter && e.PlanetID == structs.BodySaturn:
-			if e.AspectType != "square" || math.Abs(math.Abs(e.DaysFromChart)-150) > 1e-5 {
+			switch {
+			case e.AspectType == "square" && math.Abs(math.Abs(e.DaysFromChart)-150) < 1e-5:
+				squares++
+			case e.AspectType == "trine" && math.Abs(math.Abs(e.DaysFromChart)-math.Sqrt(150*150+30*3000)) < 1e-5:
+				trines++
+			default:
 				t.Fatal(e)
 			}
-			squares++
 		case e.Body1 == structs.BodyMercury && (e.PlanetID == structs.BodyJupiter || e.PlanetID == structs.BodySaturn):
 			if e.DaysFromChart < -10 || e.DaysFromChart >= 20 {
 				t.Fatal(e)
@@ -42,8 +48,8 @@ func TestPlanetaryWindows(t *testing.T) {
 			t.Fatalf("unexpected body: %+v", e)
 		}
 	}
-	if squares != 2 || mixed != 1 {
-		t.Fatalf("expected two distant squares and one Mercury-Jupiter conjunction: %+v", events)
+	if squares != 2 || trines != 2 || mixed != 1 {
+		t.Fatalf("expected two squares, two trines and one Mercury-Jupiter conjunction: %+v", events)
 	}
 }
 
@@ -53,16 +59,16 @@ func TestCalendarLimits(t *testing.T) {
 		t.Fatal("unexpected month-end bounds")
 	}
 	const jd = 2461000.0
-	for _, d := range []float64{-185, -184, 181, 182} {
+	for _, d := range []float64{-367, -366, -185, -184, 181, 182, 365, 366} {
 		at := func(t float64) []structs.BodyPosition {
 			return []structs.BodyPosition{
-				{ID: structs.BodyJupiter, LongitudeDeg: 31 + (t-jd-d)*0.05},
-				{ID: structs.BodySaturn, LongitudeDeg: 31},
+				{ID: structs.BodyJupiter, LongitudeDeg: 45 + (t-jd-d)*0.01},
+				{ID: structs.BodySaturn, LongitudeDeg: 45},
 			}
 		}
 		events := PlanetaryEvents(jd, local, at(jd), at)
 		want := 0
-		if d >= -184 && d <= 181 {
+		if d >= -366 && d <= 365 {
 			want = 1
 		}
 		if len(events) != want {
@@ -81,7 +87,22 @@ func TestNoEventsAfterRetrogradeReentry(t *testing.T) {
 		}
 	}
 	events := PlanetaryEvents(jd, time.Date(2026, 2, 15, 12, 0, 0, 0, time.UTC), at(jd), at)
-	if len(events) != 1 || math.Abs(events[0].DaysFromChart-3) > 1e-6 {
+	var aspects, exits int
+	for _, e := range events {
+		if e.PlanetID != "" {
+			aspects++
+			if math.Abs(e.DaysFromChart-3) > 1e-6 {
+				t.Fatal(e)
+			}
+		}
+		if e.AspectType == "ingress" && e.DaysFromChart > 0 {
+			exits++
+			if e.FromSign != 0 || e.ToSign != 11 || math.Abs(e.DaysFromChart-4) > 1e-6 {
+				t.Fatal(e)
+			}
+		}
+	}
+	if aspects != 1 || exits != 1 {
 		t.Fatal(events)
 	}
 }
