@@ -3,10 +3,9 @@ import type { ReactNode } from 'react';
 import type { ChartAspect, ChartData } from '../../types/chart';
 import {
   VIEW, CX, CY,
-  R_OUT, R_IN, R_CIRCLE_OUT, R_CIRCLE_IN, R_ASPECT,
+  R_OUT, R_IN, R_CIRCLE_OUT, R_CIRCLE_IN,
   PLANET_LEVELS, PLANET_GLYPH_SIZE, MIN_PLANET_SEP,
-  HIDDEN_BODIES, ASPECT_SOURCE, ASPECTS,
-  CONJUNCTION_ELLIPSE_ORB, ELLIPSE_COLOR,
+  HIDDEN_BODIES, ASPECT_SOURCE,
   INK, PLANET_COLOR, BODY_COLORS, GRAY_LINE, CIRCLE_GRAY, ELEMENT_COLORS,
   ROMAN, AXIS_BY_HOUSE, AXIS_COLOR_BY_HOUSE, SIGN_NAMES,
 } from './constants';
@@ -18,6 +17,7 @@ import { Glyph, hasGlyph } from './glyphs/Glyph';
 import './HoraryChart.css';
 import { useLanguage } from '../../hooks/useLanguage';
 import DegreeScale from './DegreeScale';
+import AspectLines from './AspectLines';
 
 interface HouseLabelProps {
   x: number;
@@ -67,7 +67,6 @@ export default function HoraryChart({ data }: HoraryChartProps) {
 
   if (!model) return null;
   const { houses, items, aspects, P } = model;
-  const byId = Object.fromEntries(items.map((b) => [b.id, b]));
 
   const ticks: ReactNode[] = [];
   for (let d = 0; d < 360; d++) {
@@ -83,13 +82,6 @@ export default function HoraryChart({ data }: HoraryChartProps) {
       />
     );
   }
-
-  const drawn = aspects
-    .map((asp) => ({ asp, def: ASPECTS[asp.type], A: byId[asp.a], B: byId[asp.b] }))
-    .filter((x) => x.def && x.A && x.B);
-
-  const lines = drawn.filter((x) => x.def.line);
-  const ellipses = drawn.filter((x) => x.asp.type === 'conjunction' && x.asp.orb <= CONJUNCTION_ELLIPSE_ORB);
 
   return (
     <div className="hc-root">
@@ -143,57 +135,9 @@ export default function HoraryChart({ data }: HoraryChartProps) {
         </g>
         <g>{ticks}</g>
 
-        <g fill="none" strokeLinecap="round">
-          {lines.map(({ asp, def, A, B }, i) => {
-            const p1 = P(A.lon, R_ASPECT);
-            const p2 = P(B.lon, R_ASPECT);
-            return (
-              <line
-                key={`${asp.a}-${asp.b}-${i}`}
-                x1={p1.x} y1={p1.y} x2={p2.x} y2={p2.y}
-                stroke={def.color}
-                strokeWidth={1.1}
-              />
-            );
-          })}
-        </g>
+        <AspectLines aspects={aspects} bodies={items} project={P} />
 
-        <g>
-          {lines
-            .filter((x) => x.def.symbol && hasGlyph(x.asp.type, 'aspect'))
-            .map(({ asp, def, A, B }, i) => {
-              const p1 = P(A.lon, R_ASPECT);
-              const p2 = P(B.lon, R_ASPECT);
-              const mx = (p1.x + p2.x) / 2;
-              const my = (p1.y + p2.y) / 2;
-              return (
-                <g key={`s-${asp.a}-${asp.b}-${i}`}>
-                  <rect x={mx - 7.5} y={my - 7.5} width={15} height={15} fill="#ffffff" />
-                  <Glyph kind="aspect" name={asp.type} x={mx} y={my} size={13} color={def.color} stroke={1.3} />
-                </g>
-              );
-            })}
-        </g>
-
-        <g fill="none" stroke={ELLIPSE_COLOR} strokeWidth="1.8">
-          {ellipses.map(({ asp, A, B }, i) => {
-            const p1 = P(A.lon, R_CIRCLE_OUT);
-            const p2 = P(B.lon, R_CIRCLE_OUT);
-            const mx = (p1.x + p2.x) / 2;
-            const my = (p1.y + p2.y) / 2;
-            const len = Math.hypot(p2.x - p1.x, p2.y - p1.y);
-            const ang = (Math.atan2(p2.y - p1.y, p2.x - p1.x) * 180) / Math.PI;
-            return (
-              <ellipse
-                key={`e-${asp.a}-${asp.b}-${i}`}
-                cx={mx} cy={my} rx={len / 2 + 8} ry={8}
-                transform={`rotate(${ang} ${mx} ${my})`}
-              />
-            );
-          })}
-        </g>
-
-        <g>
+        <g pointerEvents="none">
           {items.map((b) => {
             const dot = P(b.lon, R_CIRCLE_OUT);
             const g = P(b.lon, PLANET_LEVELS[b.level]);

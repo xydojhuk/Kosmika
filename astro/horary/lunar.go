@@ -178,16 +178,15 @@ func aspectEvents(jd float64, i int, times []float64, positionAt PositionAt) []s
 				if !hit || (id == structs.BodyMoon && t >= times[len(times)-1]) {
 					continue
 				}
-				if id != structs.BodyMoon && id != structs.BodyJupiter {
-					p, ok := findBody(positionAt(t), id)
-					if !ok || int(angle.Norm360(p.LongitudeDeg)/30) != int(angle.Norm360(first.LongitudeDeg)/30) {
-						continue
-					}
+				p, ok := findBody(positionAt(t), id)
+				if !ok || (id != structs.BodyMoon && id != structs.BodyJupiter && zodiacSign(p.LongitudeDeg) != zodiacSign(first.LongitudeDeg)) {
+					continue
 				}
 				events = append(events, structs.AspectEvent{
 					Body1: first.ID, PlanetID: second.ID, PlanetName: second.Name,
-					AspectType: target.name, ExactAngleDeg: math.Abs(target.degrees),
-					JDTT: t, DaysFromChart: t - jd, OrbDeg: math.Abs(residual(jd)),
+					LongitudeDeg: p.LongitudeDeg,
+					AspectType:   target.name, ExactAngleDeg: math.Abs(target.degrees),
+					JDTT: t, DaysFromChart: t - jd, OrbDeg: math.Abs(signedAngle(p.LongitudeDeg - first.LongitudeDeg)),
 				})
 			}
 		}

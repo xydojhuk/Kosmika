@@ -39,9 +39,6 @@ export const ASPECTS: Record<string, AspectDef> = {
   opposition: { angle: 180, orb: 5, color: BLACK, line: true, symbol: false },
 };
 
-export const CONJUNCTION_ELLIPSE_ORB = -1;
-export const ELLIPSE_COLOR = '#1f2fb5';
-
 export const PLANET_COLOR = '#151515';
 export const BODY_COLORS: Record<string, string> = {};
 

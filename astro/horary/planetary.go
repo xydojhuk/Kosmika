@@ -26,7 +26,7 @@ func monthOffsetDays(local time.Time, months int) float64 {
 }
 
 func planetSamples(jd, start, end float64, first structs.BodyPosition, at PositionAt) []float64 {
-	slow := first.ID == structs.BodyJupiter
+	slow := first.ID == structs.BodyJupiter || first.ID == structs.BodySaturn
 	step := 2.0
 	if slow {
 		step = 6
@@ -63,20 +63,11 @@ func planetSamples(jd, start, end float64, first structs.BodyPosition, at Positi
 		samples.Wait()
 		return times
 	}
-	times = withTurningPoints(times, longitude)
-	center := sort.SearchFloat64s(times, jd)
-	lo, hi := center, center
-	for lo > 0 && inside(times[lo]) {
-		lo--
-	}
-	for hi < len(times)-1 && inside(times[hi]) {
-		hi++
-	}
-	return times[lo : hi+1]
+	return times
 }
 
 func PlanetaryEvents(jd float64, local time.Time, current []structs.BodyPosition, positionAt PositionAt) []structs.AspectEvent {
-	start, end := jd+monthOffsetDays(local, -6), jd+monthOffsetDays(local, 6)
+	start, end := jd+monthOffsetDays(local, -12), jd+monthOffsetDays(local, 12)
 	var cache sync.Map
 	at := func(t float64) []structs.BodyPosition {
 		if t == jd {
@@ -90,24 +81,20 @@ func PlanetaryEvents(jd float64, local time.Time, current []structs.BodyPosition
 	}
 	var groups [len(traditionalBodies)][]structs.AspectEvent
 	var wg sync.WaitGroup
-	for i := 1; i < len(traditionalBodies)-1; i++ {
+	for i := 1; i < len(traditionalBodies); i++ {
 		first, ok := findBody(current, traditionalBodies[i])
 		if !ok {
 			continue
 		}
-		hasPartner := false
-		for _, other := range traditionalBodies[i+1:] {
-			if _, exists := findBody(current, other); exists {
-				hasPartner = true
-				break
-			}
-		}
-		if !hasPartner {
-			continue
-		}
 		wg.Go(func() {
 			times := planetSamples(jd, start, end, first, at)
-			groups[i] = aspectEvents(jd, i, times, at)
+			motion, window := motionEvents(jd, first, times, at)
+			if first.ID == structs.BodyJupiter {
+				lo := min(window[0], jd+monthOffsetDays(local, -6))
+				hi := max(window[len(window)-1], jd+monthOffsetDays(local, 6))
+				window = clipSamples(times, lo, hi)
+			}
+			groups[i] = append(motion, aspectEvents(jd, i, window, at)...)
 		})
 	}
 	wg.Wait()

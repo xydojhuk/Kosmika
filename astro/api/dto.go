@@ -11,6 +11,9 @@ import (
 )
 
 type EventDTO struct {
+	Longitude     float64 `json:"longitude"`
+	FromSign      int     `json:"fromSign"`
+	ToSign        int     `json:"toSign"`
 	A             string  `json:"a"`
 	B             string  `json:"b"`
 	Type          string  `json:"type"`
@@ -183,6 +186,7 @@ func FromTotalChart(tc *structs.TotalChart) *ChartDTO {
 			}
 			dto.Events = append(dto.Events, EventDTO{
 				A: string(event.Body1), B: string(event.PlanetID), Type: event.AspectType,
+				Longitude: event.LongitudeDeg, FromSign: event.FromSign, ToSign: event.ToSign,
 				LocalTime:     utc.In(location).Format("2006-01-02 15:04:05"),
 				OffsetSeconds: seconds, Orb: event.OrbDeg,
 			})

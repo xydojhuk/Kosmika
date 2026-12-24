@@ -55,6 +55,9 @@ export interface ChartAspect {
 }
 
 export interface ChartEvent {
+  longitude: number;
+  fromSign: number;
+  toSign: number;
   a: string;
   b: string;
   type: string;

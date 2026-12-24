@@ -14,6 +14,35 @@
   text-rendering: geometricPrecision;
 }
 
+.hc-aspect-hit {
+  cursor: help;
+  pointer-events: stroke;
+  stroke: transparent;
+  stroke-width: 12px;
+  vector-effect: non-scaling-stroke;
+}
+
+.hc-aspect-tooltip {
+  position: fixed;
+  z-index: 90;
+  pointer-events: none;
+  width: max-content;
+  max-width: min(320px, 100vw - 24px);
+  padding: 8px 12px;
+  border-radius: 7px;
+  background: rgba(35, 35, 39, 0.96);
+  box-shadow: 0 3px 12px #0002;
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+.hc-aspect-tooltip__detail {
+  color: #dedee2;
+  font-size: 12px;
+}
+
 .hc-text {
   font-family: Arial, 'Liberation Sans', Helvetica, sans-serif;
   fill: #151515;
