@@ -2,6 +2,7 @@ import { SIGN_NAMES } from '../../../features/horary-chart';
 import BodyGlyph from '../../ui/BodyGlyph';
 import Spoiler from '../../ui/Spoiler';
 import { useLanguage } from '../../../hooks/useLanguage';
+import { useSettings, type EventLayout } from '../../../hooks/useSettings';
 import { formatTime } from '../../../lib/format';
 import type { ChartEvent } from '../../../types/chart';
 
@@ -27,9 +28,43 @@ function formatDuration(offset: number, t: ReturnType<typeof useLanguage>['t']) 
   return t(offset < 0 ? 'eventPast' : 'eventFuture').replace('{time}', time);
 }
 
+interface EventSummaryProps {
+  event: ChartEvent;
+  layout: EventLayout;
+  label?: string;
+}
+
+export function EventSummary({ event, layout, label }: EventSummaryProps) {
+  const { t } = useLanguage();
+  const { a, b, type, localTime, fromSign, toSign } = event;
+  const station = type === 'retrograde' || type === 'direct';
+  const date = localTime.slice(0, 10).split('-').reverse().join('.');
+
+  return (
+    <span className="chart-event__summary" data-layout={layout} aria-hidden={!label}>
+      <span className="chart-event__glyphs" role="img" aria-label={label} title={label} tabIndex={label ? 0 : undefined}>
+        <BodyGlyph name={a} />
+        {type === 'ingress' ? <>
+          <BodyGlyph name={SIGN_NAMES[fromSign]} size={16} />
+          <span>→</span>
+          <BodyGlyph name={SIGN_NAMES[toSign]} size={16} />
+        </> : station ? <strong>{type === 'retrograde' ? 'R' : 'D'}</strong> : <>
+          <BodyGlyph name={type} kind="aspect" size={16} />
+          <BodyGlyph name={b} />
+        </>}
+      </span>
+      <time dateTime={localTime.replace(' ', 'T')} title={`${date} ${localTime.slice(11)}`}>{date} {formatTime(localTime)}</time>
+      <span className="chart-event__orb" title={t('eventOrb')}>
+        <span className="chart-event__sr">{t('eventOrb')}: </span>{formatOrb(event)}
+      </span>
+    </span>
+  );
+}
+
 function EventRow({ event }: { event: ChartEvent }) {
   const { t, bodyName, aspectName, signName } = useLanguage();
-  const { a, b, type, localTime, offsetSeconds, longitude, fromSign, toSign } = event;
+  const { horaryEventLayout } = useSettings();
+  const { a, b, type, offsetSeconds, longitude, fromSign, toSign } = event;
   const ingress = type === 'ingress';
   const station = type === 'retrograde' || type === 'direct';
   const minutes = Math.round(longitude * 60) % 21600;
@@ -40,30 +75,15 @@ function EventRow({ event }: { event: ChartEvent }) {
     : station ? t(type === 'retrograde' ? 'eventRetrograde' : 'eventDirect')
     : `${aspectName(type)} — ${bodyName(b)}`;
   const label = `${bodyName(a)} — ${detail}`;
-  const date = localTime.slice(0, 10).split('-').reverse().join('.');
 
   return (
     <li className="chart-event">
-      <span className="chart-event__glyphs" role="img" aria-label={label} title={label} tabIndex={0}>
-        <BodyGlyph name={a} />
-        {ingress ? <>
-          <BodyGlyph name={SIGN_NAMES[fromSign]} size={16} />
-          <span>→</span>
-          <BodyGlyph name={SIGN_NAMES[toSign]} size={16} />
-        </> : station ? <strong>{type === 'retrograde' ? 'R' : 'D'}</strong> : <>
-          <BodyGlyph name={type} kind="aspect" size={16} />
-          <BodyGlyph name={b} />
-        </>}
-      </span>
-      <time dateTime={localTime.replace(' ', 'T')} title={`${date} ${localTime.slice(11)}`}>{date} {formatTime(localTime)}</time>
+      <EventSummary event={event} layout={horaryEventLayout} label={label} />
       {!ingress && (
         <span className="chart-event__position" title={`${t('eventPosition')}: ${degree}° ${signName(sign)} ${minute}′`}>
           {degree}°<BodyGlyph name={SIGN_NAMES[sign]} size={14} /><span className="chart-event__sr">{signName(sign)}</span>{minute}′
         </span>
       )}
-      <span className="chart-event__orb" title={t('eventOrb')}>
-        <span className="chart-event__sr">{t('eventOrb')}: </span>{formatOrb(event)}
-      </span>
       <span className="chart-event__duration">{formatDuration(offsetSeconds, t)}</span>
       <span className="chart-event__names" aria-hidden="true">{label}</span>
     </li>

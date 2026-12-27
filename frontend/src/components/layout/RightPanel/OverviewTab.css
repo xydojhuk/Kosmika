@@ -32,24 +32,37 @@
     margin: 0;
     padding: 0;
     list-style: none;
+}
+
+.chart-event,
+.chart-event__summary {
+    align-items: center;
+    gap: 2px 3px;
+    font-size: 13px;
+    line-height: 1.35;
     font-variant-numeric: tabular-nums;
 }
 
 .chart-event {
     display: grid;
-    grid-template-columns: 68px minmax(0, 1fr) 46px;
-    align-items: center;
-    gap: 2px 3px;
+    grid-template-columns: 68px minmax(0, 1fr);
     padding: 6px 0;
-    font-size: 13px;
-    line-height: 1.35;
 }
 
 .chart-event + .chart-event {
     border-top: 1px solid var(--border);
 }
 
+.chart-event__summary {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+}
+
 .chart-event__glyphs {
+    flex: 0 0 68px;
+    min-width: 0;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -69,15 +82,28 @@
     font-size: 12px;
 }
 
-.chart-event__glyphs:focus ~ .chart-event__names {
+.chart-event:focus-within .chart-event__names {
     display: block;
 }
 
-.chart-event time {
-    grid-column: 2;
-    grid-row: 1;
+.chart-event__summary time {
+    flex: 1 0 min-content;
     text-align: center;
     font-size: 12px;
+}
+
+.chart-event__summary[data-layout="date-last"] time {
+    order: 1;
+    max-width: max-content;
+}
+
+.chart-event__summary[data-layout="date-last"] .chart-event__orb {
+    text-align: center;
+}
+
+.chart-event__summary[data-layout="date-first"] time {
+    order: -1;
+    max-width: max-content;
 }
 
 .chart-event__position {
@@ -102,8 +128,7 @@
 }
 
 .chart-event__orb {
-    grid-column: 3;
-    grid-row: 1;
+    white-space: nowrap;
     text-align: right;
     min-width: 46px;
 }
