@@ -12,6 +12,7 @@ import AboutModal from './components/modals/AboutModal';
 import NewHoraryModal from './components/modals/NewHoraryModal';
 import LanguageSetupModal from './components/modals/LanguageSetupModal';
 import { LanguageProvider, useLanguage } from './hooks/useLanguage';
+import { SettingsProvider } from './hooks/useSettings';
 import { AppInfoProvider } from './hooks/useAppInfo';
 import { AppStatusProvider, useAppStatus } from './hooks/useAppStatus';
 
@@ -203,7 +204,9 @@ export default function App() {
     <LanguageProvider>
       <AppInfoProvider>
         <AppStatusProvider>
-          <AppContent />
+          <SettingsProvider>
+            <AppContent />
+          </SettingsProvider>
         </AppStatusProvider>
       </AppInfoProvider>
     </LanguageProvider>
