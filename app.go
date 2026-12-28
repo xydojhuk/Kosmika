@@ -11,6 +11,7 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 	"github.com/xydojhuk/Kosmika/astro/api"
 	"github.com/xydojhuk/Kosmika/internal/appconfig"
+	"github.com/xydojhuk/Kosmika/internal/storage"
 	"github.com/xydojhuk/Kosmika/internal/updater"
 )
 
@@ -55,12 +56,16 @@ type AppStatus struct {
 }
 
 type App struct {
-	updates    *updater.Updater
-	startupCtx chan context.Context
-	engineMu   sync.RWMutex
-	engine     *api.App
-	initDone   chan struct{}
-	initErr    error
+	storeMu     sync.Mutex
+	store       *storage.Store
+	closed      bool
+	transitJobs transitJobs
+	updates     *updater.Updater
+	startupCtx  chan context.Context
+	engineMu    sync.RWMutex
+	engine      *api.App
+	initDone    chan struct{}
+	initErr     error
 }
 
 func NewApp() *App {
@@ -183,6 +188,15 @@ func (a *App) GetAppInfo() AppInfo {
 }
 
 func (a *App) shutdown(_ context.Context) {
+	a.transitJobs.close()
+	a.storeMu.Lock()
+	a.closed = true
+	if a.store != nil {
+		if err := a.store.Close(); err != nil {
+			log.Print("Failed to close user database")
+		}
+	}
+	a.storeMu.Unlock()
 	a.updates.Close()
 	<-a.initDone
 

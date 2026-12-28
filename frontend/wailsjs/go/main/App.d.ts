@@ -3,12 +3,20 @@
 import {main} from '../models';
 import {api} from '../models';
 import {updater} from '../models';
+import {storage} from '../models';
+import {transits} from '../models';
 
 export function BuildChart(arg1:main.BuildChartRequest):Promise<api.ChartDTO>;
+
+export function CancelTransitCalendar(arg1:number):Promise<void>;
 
 export function CancelUpdate():Promise<void>;
 
 export function CheckForUpdates():Promise<void>;
+
+export function DeleteHoraryChart(arg1:string):Promise<void>;
+
+export function DeleteTransitProfile(arg1:string):Promise<void>;
 
 export function GetAppInfo():Promise<main.AppInfo>;
 
@@ -16,6 +24,22 @@ export function GetAppStatus():Promise<main.AppStatus>;
 
 export function GetUpdateStatus():Promise<updater.Status>;
 
+export function HoraryChart(arg1:string):Promise<string>;
+
+export function HoraryCharts(arg1:string):Promise<Array<storage.ChartSummary>>;
+
 export function InstallUpdate():Promise<void>;
 
+export function RenameHoraryChart(arg1:string,arg2:string):Promise<void>;
+
+export function SaveHoraryChart(arg1:string,arg2:boolean):Promise<void>;
+
+export function SaveTransitProfile(arg1:transits.Profile):Promise<void>;
+
 export function SearchCities(arg1:string,arg2:number):Promise<Array<main.CitySearchResult>>;
+
+export function StartTransitCalendar(arg1:transits.Request):Promise<number>;
+
+export function TransitProfiles():Promise<Array<transits.Profile>>;
+
+export function TransitProgress(arg1:number):Promise<main.TransitStatus>;

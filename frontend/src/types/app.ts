@@ -21,10 +21,27 @@ export interface HoraryRequest {
   time: string;
 }
 
-export interface SavedHoraryChart {
+interface HoraryChartInfo {
   id: string;
   request: HoraryRequest;
+  savedAt: string;
+}
+
+export interface ChartSummary extends HoraryChartInfo {
+  name: string;
+}
+
+export interface SavedHoraryChart extends HoraryChartInfo {
   data: ChartData;
   eventModel?: string;
-  savedAt: string;
+}
+
+export interface ChartListProps {
+  charts: ChartSummary[];
+  openingId: string | null;
+  onNewChart: () => void;
+  onOpenChart: (id: string) => void;
+  onCancelOpen: () => void;
+  onRenameChart: (id: string, name: string) => Promise<void>;
+  onDeleteChart: (id: string) => Promise<void>;
 }

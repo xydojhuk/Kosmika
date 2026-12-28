@@ -21,6 +21,7 @@ export function AppStatusProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     let timeoutId: number | undefined;
+        let delay = 20;
 
     async function pollStatus() {
       try {
@@ -41,7 +42,8 @@ export function AppStatusProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      timeoutId = window.setTimeout(pollStatus, 400);
+      timeoutId = window.setTimeout(pollStatus, delay);
+            delay = Math.min(400, delay * 2);
     }
 
     void pollStatus();

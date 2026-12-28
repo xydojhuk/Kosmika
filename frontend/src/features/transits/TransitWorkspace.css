@@ -1,0 +1,43 @@
+.tp-profiles h3 {
+  margin: 2px 8px 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.tp-profiles button, .tp-placeholder button, .tp-confirm button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 0;
+  background: transparent;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.tp-profiles button:hover, .tp-placeholder button:hover, .tp-confirm button:hover { background: var(--bg-hover); }
+.tp-select, .tp-add { width: 100%; text-align: left; }
+.tp-select span, .tp-confirm { overflow-wrap: anywhere; }
+.tp-select svg { flex: none; }
+.tp-select[aria-pressed='true'] { font-weight: 600; background: var(--bg-active); }
+.tp-add { color: var(--accent); }
+.tp-actions { display: flex; gap: 4px; flex-wrap: wrap; color: var(--text-muted); }
+.tp-profiles .tp-actions { font-size: 12px; margin-block: 4px; }
+.tp-profiles .tp-actions button { padding-inline: 5px; }
+.tp-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 14px;
+  padding: 24px;
+  color: var(--text-muted);
+  text-align: center;
+}
+.tp-placeholder h2 { font-size: 21px; margin: 0; color: var(--text); }
+.tp-placeholder p { margin: 0; max-width: 42ch; font-size: 14px; }
+.tp-placeholder progress { width: min(100%, 280px); accent-color: var(--accent); }
+.tp-placeholder button { border: 1px solid var(--border); padding: 7px 14px; }
+.tp-placeholder .tp-add { width: auto; color: var(--bg); background: var(--text); }
+.tp-placeholder .tp-add:hover { background: var(--text); opacity: .85; }
+.tp-confirm { padding: 10px; }
+.tp-confirm .tp-actions { justify-content: flex-end; }
+.tp-confirm button:last-child, .tp-confirm [role='alert'] { color: #ad3429; }

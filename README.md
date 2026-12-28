@@ -2,7 +2,7 @@
 
 # Kosmika
 
-Casts a chart for the moment of a question and shows planetary positions, aspects and dignities — everything is calculated inside the program, no internet needed.
+Cast horary charts and explore personal transit calendars offline.
 
 **English** · [Русский](README.ru.md)
 
@@ -23,30 +23,26 @@ Casts a chart for the moment of a question and shows planetary positions, aspect
 
 ## About
 
-Kosmika is a program for horary astrology. You enter a date, time and city, and it casts the chart, calculates planetary positions and works out aspects, dignities and receptions.
+Kosmika is a desktop app for horary astrology and personal transits. Enter the date, time and city of a question to cast a horary chart and examine planetary positions, aspects, dignities and receptions.
+
+**New in 0.2.0:** Create a birth profile to see when transiting planets form aspects to your natal chart over the course of a year. The calendar opens in a separate tab, so you can switch back to your horary chart without losing your place.
 
 All calculations are performed by the app's own Go engine. Ephemeris data, time zones and the city database are bundled, so chart calculations and city search work offline once the required operating-system web runtime is installed. No account is needed.
 
-Version 0.1.0 is the first public release. The core workflows are available, and the feature set will continue to evolve.
 
-## Screenshots
+### Creating a horary chart
 
-<div align="center">
+<p align="center">
+  <img src="docs/screenshots/create-horary-chart.gif"
+       alt="Creating a horary chart" width="820" />
+</p>
 
-<img src="docs/screenshots/chart.png" alt="Main screen with the chart" width="820" />
+### Creating a personal transit calendar
 
-<br />
-
-<div style="display: flex; gap: 10px; align-items: flex-start;">
-  <img src="docs/screenshots/ephemeris.png" alt="Ephemeris tab" style="width: 49%; height: auto;" />
-  <img src="docs/screenshots/aspects.png" alt="Aspects tab" style="width: 49%; height: auto;" />
-</div>
-
-<br />
-
-<img src="docs/screenshots/new-chart.png" alt="New chart dialog" width="820" />
-
-</div>
+<p align="center">
+  <img src="docs/screenshots/create-transit-calendar.gif"
+       alt="Creating a personal transit calendar" width="820" />
+</p>
 
 ## Features
 
@@ -69,7 +65,15 @@ Version 0.1.0 is the first public release. The core workflows are available, and
 - Essential dignities (Egyptian terms) and mutual receptions
 - Derived houses
 
+**Personal transit calendar**
+- Save multiple birth profiles and set the calendar time zone independently of the birth time zone
+- Browse a month or a full year in three modes: **All in period**, **Exact** and **Active now**
+- See when each transit starts and ends, its exact passes and other aspects in orb on the same day
+- Adjust orbs and filter by transiting planet, natal object or aspect. The transiting Moon is hidden by default
+- Copy a selection, a month or a full year as brief or detailed text
+
 **App**
+- Store charts, profiles and calendars locally in SQLite. Previously saved horary charts are imported automatically
 - Search over ~238,000 populated places with time zones
 - Light native window built on [Wails](https://wails.io/), no Electron
 - English and Russian interface
@@ -130,10 +134,12 @@ astro/              calculation engine
   aspects/            aspects and perfection
   dignity/            dignities and rulers
   horary/             Moon's aspects, receptions
+  transits/           natal positions and annual transit calculations
   timescale/ eop/     time scales and IERS data
   api/                layer between the engine and the interface
 frontend/           React + TypeScript interface
-docs/               screenshots
+internal/storage/   local SQLite storage for charts, profiles and calendars
+docs/               screenshots and animated demos
 ```
 
 ## Contributing

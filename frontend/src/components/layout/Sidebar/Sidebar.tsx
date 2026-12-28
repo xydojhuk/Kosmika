@@ -1,26 +1,22 @@
 import { Icon } from '../../ui/Icon';
-import type { SavedHoraryChart } from '../../../types/app';
-import { formatDate, formatTime } from '../../../lib/format';
-import { getChartCityName } from '../../../lib/city';
+import ChartListItem from '../../ui/ChartListItem';
+import type { ChartListProps } from '../../../types/app';
 import { useAppInfo } from '../../../hooks/useAppInfo';
 import { useLanguage } from '../../../hooks/useLanguage';
 
 import './Sidebar.css';
 
-interface Props {
-  charts: SavedHoraryChart[];
+interface Props extends ChartListProps {
   activeChartId: string;
-  onNewChart: () => void;
-  onSelectChart: (id: string) => void;
 }
 
 export default function Sidebar({
   charts,
   activeChartId,
   onNewChart,
-  onSelectChart,
+  ...actions
 }: Props) {
-  const { language, t } = useLanguage();
+  const { t } = useLanguage();
   const appInfo = useAppInfo();
 
   return (
@@ -49,32 +45,8 @@ export default function Sidebar({
               {t('noChartsYet')}
             </div>
           ) : (
-            charts.map((item) => (
-              <button
-                type="button"
-                key={item.id}
-                className={
-                  'side-item'
-                  + (activeChartId === item.id ? ' is-active' : '')
-                }
-                onClick={() => onSelectChart(item.id)}
-              >
-                <span className="side-item__icon">
-                  <Icon name="chart" />
-                </span>
-
-                <span className="side-item__text">
-                  <span className="side-item__title">
-                    {getChartCityName(item.data.meta, language, item.request.city)}
-                  </span>
-
-                  <span className="side-item__sub">
-                    {formatDate(item.data.meta.localTime, language)}
-                    {' · '}
-                    {formatTime(item.data.meta.localTime)}
-                  </span>
-                </span>
-              </button>
+            charts.map(chart => (
+              <ChartListItem key={chart.id} chart={chart} active={activeChartId === chart.id} {...actions} />
             ))
           )}
         </section>

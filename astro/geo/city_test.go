@@ -5,11 +5,13 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"testing/synctest"
 
 	_ "modernc.org/sqlite"
 )
 
-func TestEmbeddedSQLiteCitySearch(t *testing.T) {
+func openTestCityDB(t *testing.T) *DB {
+	t.Helper()
 	dir := t.TempDir()
 	databasePath := filepath.Join(dir, "cities.db")
 
@@ -116,6 +118,39 @@ func TestEmbeddedSQLiteCitySearch(t *testing.T) {
 		}
 	})
 
+	return cityDB
+}
+
+func TestCloseDuringFind(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		db := openTestCityDB(t)
+		db.db.SetMaxOpenConns(1)
+		conn, err := db.db.Conn(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		go func() {
+			if _, err := db.Find("Titograd"); err != nil {
+				t.Error(err)
+			}
+		}()
+		synctest.Wait()
+		go func() {
+			if err := conn.Close(); err != nil {
+				t.Error(err)
+			}
+		}()
+		if err := db.Close(); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := db.FindByID("3193044"); err == nil {
+			t.Fatal("lookup succeeded after Close")
+		}
+	})
+}
+
+func TestEmbeddedSQLiteCitySearch(t *testing.T) {
+	cityDB := openTestCityDB(t)
 	for _, query := range []string{"Podgorica", "podg", "gori", "Подгорица", "Montenegro Podgorica"} {
 		results, err := cityDB.Search(query, 10)
 		if err != nil {
