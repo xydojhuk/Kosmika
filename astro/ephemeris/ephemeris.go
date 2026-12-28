@@ -353,6 +353,21 @@ func makePoint(id structs.BodyID, name string, jd float64, lonFn func(float64) f
 	}
 }
 
+func TransitLongitude(id structs.BodyID, jdTT float64) float64 {
+	var lon float64
+	switch id {
+	case structs.BodySun:
+		lon, _, _ = sunGeoCoords(jdTT)
+	case structs.BodyMoon:
+		lon, _, _ = moonGeoCoords(jdTT)
+	case structs.BodyMercury, structs.BodyVenus, structs.BodyMars, structs.BodyJupiter, structs.BodySaturn, structs.BodyUranus, structs.BodyNeptune, structs.BodyPluto:
+		lon, _, _ = planetGeoCoords(id, jdTT)
+	default:
+		return math.NaN()
+	}
+	return applyNutationToEclipticLongitude(jdTT, lon)
+}
+
 func ComputeAllBodies(jd float64) []structs.BodyPosition {
 	nnLon := applyNutationToEclipticLongitude(jd, trueNorthNodeLonDeg(jd))
 

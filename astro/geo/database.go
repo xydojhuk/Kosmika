@@ -47,6 +47,7 @@ const cityColumns = `
 type DB struct {
 	db       *sql.DB
 	vfs      *sqlitevfs.FS
+	mu       sync.RWMutex
 	close    sync.Once
 	closeErr error
 }
@@ -79,12 +80,6 @@ func OpenEmbedded(files fs.FS, filename string) (*DB, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	if err := sqlDB.PingContext(ctx); err != nil {
-		_ = sqlDB.Close()
-		_ = embeddedFS.Close()
-		return nil, fmt.Errorf("connect to city database: %w", err)
-	}
-
 	var schemaVersion int
 	if err := sqlDB.QueryRowContext(ctx, "PRAGMA user_version").Scan(&schemaVersion); err != nil {
 		_ = sqlDB.Close()
@@ -110,6 +105,9 @@ func OpenEmbedded(files fs.FS, filename string) (*DB, error) {
 
 func (db *DB) Close() error {
 	db.close.Do(func() {
+		db.mu.Lock()
+		defer db.mu.Unlock()
+
 		var dbErr error
 		if db.db != nil {
 			dbErr = db.db.Close()
@@ -230,6 +228,12 @@ func (db *DB) loadAliases(city *City) error {
 }
 
 func (db *DB) FindByID(id string) (*City, error) {
+	db.mu.RLock()
+	defer db.mu.RUnlock()
+	return db.findByID(id)
+}
+
+func (db *DB) findByID(id string) (*City, error) {
 	id = strings.TrimSpace(id)
 	if id == "" {
 		return nil, fmt.Errorf("city ID is empty")
@@ -259,6 +263,9 @@ func (db *DB) Find(name string) (*City, error) {
 		return nil, fmt.Errorf("city name is empty")
 	}
 
+	db.mu.RLock()
+	defer db.mu.RUnlock()
+
 	var id string
 	err := db.db.QueryRow(`
 		SELECT id
@@ -275,7 +282,7 @@ func (db *DB) Find(name string) (*City, error) {
 		return nil, fmt.Errorf("find city %q: %w", name, err)
 	}
 
-	return db.FindByID(id)
+	return db.findByID(id)
 }
 
 func (db *DB) Search(query string, limit int) ([]City, error) {
@@ -302,8 +309,8 @@ func (db *DB) Search(query string, limit int) ([]City, error) {
 
 	searchSQL := `
 		SELECT ` + cityColumns + `
-		FROM cities c
-		JOIN city_search s ON s.city_id = c.id
+		FROM city_search s
+		CROSS JOIN cities c ON s.city_id = c.id
 		WHERE ` + strings.Join(where, " AND ") + `
 		ORDER BY
 			CASE
@@ -329,6 +336,9 @@ func (db *DB) Search(query string, limit int) ([]City, error) {
 	`
 
 	args = append(args, query, query, limit)
+	db.mu.RLock()
+	defer db.mu.RUnlock()
+
 	rows, err := db.db.Query(searchSQL, args...)
 	if err != nil {
 		return nil, fmt.Errorf("search cities for %q: %w", query, err)

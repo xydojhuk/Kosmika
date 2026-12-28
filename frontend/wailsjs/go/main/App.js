@@ -6,12 +6,24 @@ export function BuildChart(arg1) {
   return window['go']['main']['App']['BuildChart'](arg1);
 }
 
+export function CancelTransitCalendar(arg1) {
+  return window['go']['main']['App']['CancelTransitCalendar'](arg1);
+}
+
 export function CancelUpdate() {
   return window['go']['main']['App']['CancelUpdate']();
 }
 
 export function CheckForUpdates() {
   return window['go']['main']['App']['CheckForUpdates']();
+}
+
+export function DeleteHoraryChart(arg1) {
+  return window['go']['main']['App']['DeleteHoraryChart'](arg1);
+}
+
+export function DeleteTransitProfile(arg1) {
+  return window['go']['main']['App']['DeleteTransitProfile'](arg1);
 }
 
 export function GetAppInfo() {
@@ -26,10 +38,42 @@ export function GetUpdateStatus() {
   return window['go']['main']['App']['GetUpdateStatus']();
 }
 
+export function HoraryChart(arg1) {
+  return window['go']['main']['App']['HoraryChart'](arg1);
+}
+
+export function HoraryCharts(arg1) {
+  return window['go']['main']['App']['HoraryCharts'](arg1);
+}
+
 export function InstallUpdate() {
   return window['go']['main']['App']['InstallUpdate']();
 }
 
+export function RenameHoraryChart(arg1, arg2) {
+  return window['go']['main']['App']['RenameHoraryChart'](arg1, arg2);
+}
+
+export function SaveHoraryChart(arg1, arg2) {
+  return window['go']['main']['App']['SaveHoraryChart'](arg1, arg2);
+}
+
+export function SaveTransitProfile(arg1) {
+  return window['go']['main']['App']['SaveTransitProfile'](arg1);
+}
+
 export function SearchCities(arg1, arg2) {
   return window['go']['main']['App']['SearchCities'](arg1, arg2);
+}
+
+export function StartTransitCalendar(arg1) {
+  return window['go']['main']['App']['StartTransitCalendar'](arg1);
+}
+
+export function TransitProfiles() {
+  return window['go']['main']['App']['TransitProfiles']();
+}
+
+export function TransitProgress(arg1) {
+  return window['go']['main']['App']['TransitProgress'](arg1);
 }

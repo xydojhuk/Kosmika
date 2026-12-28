@@ -1,0 +1,191 @@
+.transit-card {
+  --transit-color: #7952ae;
+  container: transit-card / inline-size;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--transit-color);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.transit-card[data-nature='harmonious'] { --transit-color: #256db5; }
+.transit-card[data-nature='challenging'] { --transit-color: #b05039; }
+
+.transit-card :is(dl, dd, h4, p, ol) { margin: 0; }
+
+.transit-card__header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  grid-template-areas: 'subject dates actions';
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px 10px 14px;
+  min-height: 66px;
+}
+
+.transit-card__subject { grid-area: subject; }
+
+.transit-card__title,
+.transit-card__body,
+.transit-card__aspect,
+.transit-card__meta,
+.transit-card__actions,
+.transit-card__zone,
+.transit-card__reading summary {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.transit-card__title {
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.transit-card__body .glyph { flex-shrink: 0; }
+.transit-card__body b { font-size: 12px; }
+
+.transit-card__aspect,
+.transit-card__meta > :first-child,
+.transit-card__passes strong,
+.transit-card__reading summary { color: var(--transit-color); }
+
+.transit-card__meta {
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.transit-card__dates {
+  grid-area: dates;
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr) 100px;
+  gap: 6px;
+  text-align: center;
+  font-size: 12px;
+}
+
+.transit-card dt,
+.transit-card__passes span,
+.transit-card__series,
+.transit-card__zone {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.transit-card dd { margin-top: 3px; }
+
+.transit-card__exact {
+  display: flex;
+  justify-content: center;
+  gap: 0 8px;
+  flex-wrap: wrap;
+  font-weight: 600;
+}
+
+.transit-card__actions { grid-area: actions; }
+
+.transit-card__actions button {
+  display: grid;
+  place-items: center;
+  border: none;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.transit-card__actions button:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.transit-card :focus-visible { outline: 2px solid var(--accent); }
+.transit-card__actions [aria-expanded='true'] svg { transform: rotate(180deg); }
+
+.transit-card__details {
+  padding: 14px;
+  border-top: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+.transit-card__fields {
+  display: grid;
+  grid-template-columns: 2fr 2fr 1fr;
+  gap: 12px;
+  padding-top: 12px;
+}
+
+.transit-card__details h4 {
+  font-size: 13px;
+  margin: 16px 0 6px;
+}
+
+.transit-card__passes {
+  list-style: none;
+  padding: 0;
+  border-radius: var(--radius);
+  background: var(--bg-side);
+}
+
+.transit-card__passes li {
+  display: grid;
+  grid-template-columns: 2.3fr 1.4fr 1.2fr 1fr;
+  align-items: baseline;
+  gap: 8px;
+  padding: 9px 12px;
+}
+
+.transit-card__passes li + li { border-top: 1px solid var(--border); }
+.transit-card__passes [aria-current] { background: var(--bg-hover); }
+.transit-card__details .transit-card__series { margin-top: 6px; }
+.transit-card__reading { max-width: 80ch; }
+.transit-card__reading summary {
+  width: fit-content;
+  margin: 8px 0 4px;
+  list-style: none;
+  cursor: pointer;
+}
+.transit-card__reading summary::-webkit-details-marker { display: none; }
+.transit-card__reading details[open] svg { transform: rotate(90deg); }
+
+@container transit-card (max-width: 824px) {
+  .transit-card__header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'subject actions' 'dates dates';
+  }
+  .transit-card__dates {
+    grid-template-columns: 1fr 2fr 1fr;
+    border-top: 1px solid var(--border);
+    padding-top: 8px;
+  }
+  .transit-card__exact { gap: 2px 10px; }
+  .transit-card__fields,
+  .transit-card__passes li { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@container transit-card (max-width: 450px) {
+  .transit-card__header { align-items: start; }
+  .transit-card__title { align-items: start; flex-direction: column; }
+  .transit-card__dates,
+  .transit-card__fields,
+  .transit-card__passes li {
+    grid-template-columns: minmax(0, 1fr);
+    text-align: left;
+  }
+  .transit-card__dates > div {
+    display: grid;
+    grid-template-columns: 80px minmax(0, 1fr);
+  }
+  .transit-card__dates dd { margin: 0; }
+  .transit-card__exact { justify-content: start; }
+}

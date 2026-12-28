@@ -3,7 +3,9 @@ package api
 import (
 	"bytes"
 	"fmt"
+	"io"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/xydojhuk/Kosmika/assets"
@@ -35,32 +37,74 @@ type CityOption struct {
 }
 
 type App struct {
-	astro  *initial.Service
-	cities *geo.DB
+	eopData *eop.Series
+	astro   *initial.Service
+	cities  *geo.DB
 }
 
+type finalsUT1Reader []byte
+
+func (r *finalsUT1Reader) Read(p []byte) (int, error) {
+	const dut1End = 68
+	if len(*r) == 0 {
+		return 0, io.EOF
+	}
+	if len(p) <= dut1End {
+		return 0, io.ErrShortBuffer
+	}
+
+	n := 0
+	for len(p)-n > dut1End && len(*r) > 0 {
+		line, rest, _ := bytes.Cut(*r, []byte{'\n'})
+		*r = rest
+		n += copy(p[n:], line[:min(len(line), dut1End)])
+		p[n] = '\n'
+		n++
+	}
+	return n, nil
+}
+
+var loadEarthOrientation = sync.OnceValues(func() (eop.Series, error) {
+	r := finalsUT1Reader(assets.FinalsIERS)
+	data, err := eop.LoadFinals2000A(&r)
+	if err != nil {
+		return eop.Series{}, fmt.Errorf("load IERS data: %w", err)
+	}
+	return *data, nil
+})
+
 func NewApp() (*App, error) {
-	eopData, err := eop.LoadFinals2000A(
-		bytes.NewReader(assets.FinalsIERS),
-	)
-	if err != nil {
-		return nil, fmt.Errorf("load IERS data: %w", err)
-	}
-
-	service, err := initial.NewService(eopData)
-	if err != nil {
-		return nil, err
-	}
-
+	var data eop.Series
+	var loadErr error
+	var wg sync.WaitGroup
+	wg.Go(func() {
+		data, loadErr = loadEarthOrientation()
+	})
 	cities, err := geo.OpenEmbedded(assets.CityDatabase, "cities.db")
+	wg.Wait()
 	if err != nil {
 		return nil, fmt.Errorf("open city database: %w", err)
 	}
+	if loadErr != nil {
+		_ = cities.Close()
+		return nil, loadErr
+	}
+
+	service, err := initial.NewService(&data)
+	if err != nil {
+		_ = cities.Close()
+		return nil, err
+	}
 
 	return &App{
-		astro:  service,
-		cities: cities,
+		eopData: &data,
+		astro:   service,
+		cities:  cities,
 	}, nil
+}
+
+func (a *App) EarthOrientation() *eop.Series {
+	return a.eopData
 }
 
 func (a *App) SearchCities(query string, limit int) ([]CityOption, error) {

@@ -1,24 +1,22 @@
 import { Icon } from '../../ui/Icon';
-import type { SavedHoraryChart } from '../../../types/app';
-import { formatDate, formatTime } from '../../../lib/format';
-import { getChartCityName } from '../../../lib/city';
+import ChartListItem from '../../ui/ChartListItem';
+import type { ChartListProps } from '../../../types/app';
 import { useLanguage } from '../../../hooks/useLanguage';
 
 import './HomePage.css';
 
-interface Props {
-  charts: SavedHoraryChart[];
-  onNewChart: () => void;
-  onOpenChart: (id: string) => void;
+interface Props extends ChartListProps {
+  status: 'loading' | 'ready' | 'failed';
 }
 
 export default function HomePage({
   charts,
   onNewChart,
-  onOpenChart,
+  status,
+  ...actions
 }: Props) {
   const latest = charts[0];
-  const { language, t } = useLanguage();
+  const { t } = useLanguage();
 
   return (
     <main className="home">
@@ -41,7 +39,7 @@ export default function HomePage({
               className="home__button home__button--secondary"
               type="button"
               disabled={!latest}
-              onClick={() => latest && onOpenChart(latest.id)}
+              onClick={() => latest && actions.onOpenChart(latest.id)}
             >
               <Icon name="folder" />
               {t('openLast')}
@@ -55,41 +53,17 @@ export default function HomePage({
             <span>{charts.length}</span>
           </div>
 
-          {charts.length === 0 ? (
+          {status === 'loading' ? (
+            <div className="home__empty" role="status">{t('chartsLoading')}</div>
+          ) : charts.length === 0 && status === 'ready' ? (
             <div className="home__empty">
               <Icon name="folder" size={19} />
               <span>{t('noSavedCharts')}</span>
             </div>
           ) : (
             <div className="home__list">
-              {charts.slice(0, 10).map((chart) => (
-                <button
-                  type="button"
-                  className="home__item"
-                  key={chart.id}
-                  onClick={() => onOpenChart(chart.id)}
-                >
-                  <span className="home__item-icon">
-                    <Icon name="file" />
-                  </span>
-
-                  <span className="home__item-info">
-                    <strong>
-                      {getChartCityName(chart.data.meta, language, chart.request.city)}
-                    </strong>
-
-                    <small>
-                      {formatDate(chart.data.meta.localTime, language)}
-                      {' · '}
-                      {formatTime(chart.data.meta.localTime)}
-                    </small>
-                  </span>
-
-                  <Icon
-                    name="chevron"
-                    className="home__item-arrow"
-                  />
-                </button>
+              {charts.map(chart => (
+                <ChartListItem key={chart.id} chart={chart} {...actions} />
               ))}
             </div>
           )}

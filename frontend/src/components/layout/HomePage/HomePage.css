@@ -6,7 +6,7 @@
   background: var(--bg);
 
   display: flex;
-  align-items: center;
+  align-items: flex-start;
 }
 
 .home__container {
@@ -143,7 +143,14 @@
   min-width: 0;
 }
 
-.home__item-info strong {
+.home__item-name,
+.home__item-info small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home__item-name {
   font-size: 12px;
   font-weight: 500;
 }
@@ -153,9 +160,6 @@
   font-size: 10px;
 }
 
-.home__item-arrow {
-  color: var(--text-faint);
-}
 
 .home__empty {
   display: flex;

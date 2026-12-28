@@ -11,7 +11,8 @@ import './NewHoraryModal.css'
 
 interface Props {
   onClose: () => void;
-  onCreated: (request: HoraryRequest, data: ChartData) => void;
+  onCreated: (request: HoraryRequest, data: ChartData) => Promise<void>;
+  chartsLoading: boolean;
   engineReady: boolean;
   engineLoading: boolean;
   engineError: string;
@@ -31,6 +32,7 @@ function getCurrentDateTime() {
 export default function NewHoraryModal({
   onClose,
   onCreated,
+  chartsLoading,
   engineReady,
   engineLoading,
   engineError,
@@ -107,7 +109,7 @@ export default function NewHoraryModal({
   async function createChart(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (pending.current) return;
+    if (pending.current || chartsLoading) return;
     if (!selectedCity) {
       setError(t('chooseCityFirst'));
       return;
@@ -127,7 +129,12 @@ export default function NewHoraryModal({
     try {
       const result = await BuildChart(request) as ChartData;
 
-      if (pending.current) onCreated(request, result);
+      if (!pending.current) return;
+      try {
+        await onCreated(request, result);
+      } catch (err) {
+        setError(`${t('chartSaveFailed')} ${String(err)}`);
+      }
     } catch (err) {
       if (pending.current) setError(String(err));
     } finally {
@@ -137,7 +144,7 @@ export default function NewHoraryModal({
   }
 
   return (
-    <Modal title={t('newChartTitle')} onClose={onClose}>
+    <Modal title={t('newChartTitle')} onClose={() => { if (!pending.current) onClose(); }}>
       <form className="horary-form" onSubmit={createChart}>
         <div className="horary-form__grid">
           <label className="horary-field">
@@ -245,7 +252,7 @@ export default function NewHoraryModal({
         </div>
 
         {error && (
-          <div className="horary-form__error">
+          <div className="horary-form__error" role="alert">
             {error}
           </div>
         )}
@@ -263,9 +270,9 @@ export default function NewHoraryModal({
           <button
             type="submit"
             className="horary-button horary-button--primary"
-            disabled={loading || !engineReady || !selectedCity || !date || !time}
+            disabled={loading || chartsLoading || !engineReady || !selectedCity || !date || !time}
           >
-            {loading ? t('calculating') : t('createChart')}
+            {chartsLoading ? t('chartsLoading') : loading ? t('calculating') : t('createChart')}
           </button>
         </div>
       </form>
