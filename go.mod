@@ -3,9 +3,9 @@ module github.com/xydojhuk/Kosmika
 go 1.26.0
 
 require (
-	github.com/wailsapp/wails/v2 v2.17.1
-	golang.org/x/mod v0.42.0
-	golang.org/x/sys v0.49.0
+	github.com/wailsapp/wails/v2 v2.17.6
+	golang.org/x/mod v0.44.0
+	golang.org/x/sys v0.51.0
 	modernc.org/sqlite v1.64.0
 )
 
